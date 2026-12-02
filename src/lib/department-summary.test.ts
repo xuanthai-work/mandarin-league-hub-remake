@@ -86,4 +86,40 @@ describe("summarizeDepartments", () => {
     expect(hr.advisorCount).toBe(0);
     expect(hr.warnings).toContain("advisor_empty");
   });
+
+  it("excludes on-leave deputies from deputies while keeping them in onLeaveCount", () => {
+    const out = summarizeDepartments({
+      ...empty,
+      members: [
+        member({ id: "1", member_code: "TML-001", position: "Phó Ban", status: "on_leave" }),
+        member({ id: "2", member_code: "TML-002", position: "Phó Ban", status: "active" }),
+      ],
+    });
+    const hr = out.find((d) => d.id === "hr")!;
+    expect(hr.deputies.map((m) => m.id)).toEqual(["2"]);
+    expect(hr.onLeaveCount).toBe(1);
+    expect(hr.activeCount).toBe(1);
+  });
+
+  it("sets head to null and warns no_head when the only head is on_leave", () => {
+    const out = summarizeDepartments({
+      ...empty,
+      members: [member({ id: "1", position: "Trưởng Ban", status: "on_leave" })],
+    });
+    const hr = out.find((d) => d.id === "hr")!;
+    expect(hr.head).toBeNull();
+    expect(hr.warnings).toContain("no_head");
+    expect(hr.onLeaveCount).toBe(1);
+  });
+
+  it("picks the active head over an on-leave head even with a larger member code", () => {
+    const out = summarizeDepartments({
+      ...empty,
+      members: [
+        member({ id: "1", member_code: "TML-001", position: "Trưởng Ban", status: "on_leave" }),
+        member({ id: "2", member_code: "TML-010", position: "Trưởng Ban", status: "active" }),
+      ],
+    });
+    expect(out.find((d) => d.id === "hr")!.head?.id).toBe("2");
+  });
 });

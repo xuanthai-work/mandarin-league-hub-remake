@@ -32,7 +32,9 @@ export type DeptSummary = {
   name: string;
   nameEn: string;
   description: string;
+  /** Active head (excludes on_leave and left). */
   head: DeptMember | null;
+  /** Active deputies (excludes on_leave and left). */
   deputies: DeptMember[];
   activeCount: number;
   onLeaveCount: number;
@@ -58,8 +60,9 @@ export function summarizeDepartments(input: {
 }): DeptSummary[] {
   return DEPARTMENTS.map((d) => {
     const inDept = input.members.filter((m) => m.department === d.id && m.status !== "left");
-    const head = inDept.filter((m) => m.position === "Trưởng Ban").sort(byCode)[0] ?? null;
-    const deputies = inDept.filter((m) => m.position === "Phó Ban").sort(byCode);
+    const present = inDept.filter((m) => m.status !== "on_leave");
+    const head = present.filter((m) => m.position === "Trưởng Ban").sort(byCode)[0] ?? null;
+    const deputies = present.filter((m) => m.position === "Phó Ban").sort(byCode);
     const channel = input.channels.find((c) => c.department === d.id) ?? null;
     const advisorsEnabled =
       input.advisorSettings.find((s) => s.department === d.id)?.enabled ?? false;
