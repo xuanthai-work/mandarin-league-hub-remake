@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { compressImage, IMAGE_PRESETS } from "@/lib/image-compress";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
@@ -115,10 +116,11 @@ export function ClassDrawer({
     setBusy(true);
     let thumbnail_path = f.thumbnail_path ?? "";
     if (file) {
-      const path = `class-${crypto.randomUUID()}.${file.type.split("/")[1]}`;
+      const compressed = await compressImage(file, IMAGE_PRESETS.card);
+      const path = `class-${crypto.randomUUID()}.${compressed.type.split("/")[1]}`;
       const { error } = await supabase.storage
         .from(COURSE_BUCKET)
-        .upload(path, file, { contentType: file.type });
+        .upload(path, compressed, { contentType: compressed.type });
       if (error) {
         setBusy(false);
         toast.error("Không tải được ảnh");

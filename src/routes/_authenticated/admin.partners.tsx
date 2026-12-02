@@ -5,6 +5,7 @@ import { AnimatePresence } from "motion/react";
 import { ArrowUpRight, Download, Handshake, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { compressImage, IMAGE_PRESETS } from "@/lib/image-compress";
 import { PARTNER_CATEGORIES } from "@/lib/data/partners";
 import { PARTNER_BUCKET, withLogos, type PartnerRow } from "@/lib/news-db";
 import { can } from "@/lib/permission-catalog";
@@ -166,12 +167,13 @@ function PartnersAdmin() {
 
   const upload = async (file: File) => {
     if (file.size > 2 * 1024 * 1024) return void toast.error("Logo tối đa 2MB");
-    const path = `${crypto.randomUUID()}.${file.name.split(".").pop()}`;
     setIsUploading(true);
     try {
+      const compressed = await compressImage(file, IMAGE_PRESETS.logo);
+      const path = `${crypto.randomUUID()}.${compressed.name.split(".").pop()}`;
       const { error } = await supabase.storage
         .from(PARTNER_BUCKET)
-        .upload(path, file, { contentType: file.type });
+        .upload(path, compressed, { contentType: compressed.type });
       if (error) return void toast.error("Tải logo thất bại: " + error.message);
       const { data: signed } = await supabase.storage
         .from(PARTNER_BUCKET)

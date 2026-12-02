@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { compressImage, IMAGE_PRESETS } from "@/lib/image-compress";
 import { createSignedUrlCache } from "@/lib/signed-url-cache";
 
 const PHOTO_BUCKET = "activity-photos";
@@ -68,10 +69,11 @@ function newPath(file: File) {
 }
 
 export async function uploadPhoto(file: File, caption: string, nextOrder: number) {
-  const path = newPath(file);
+  const compressed = await compressImage(file, IMAGE_PRESETS.cover);
+  const path = newPath(compressed);
   const up = await supabase.storage
     .from(PHOTO_BUCKET)
-    .upload(path, file, { contentType: file.type });
+    .upload(path, compressed, { contentType: compressed.type });
   if (up.error) throw up.error;
   const { error } = await supabase.from("activity_photos").insert({
     storage_path: path,
@@ -84,10 +86,11 @@ export async function uploadPhoto(file: File, caption: string, nextOrder: number
 }
 
 export async function replacePhoto(photo: ActivityPhoto, file: File) {
-  const path = newPath(file);
+  const compressed = await compressImage(file, IMAGE_PRESETS.cover);
+  const path = newPath(compressed);
   const up = await supabase.storage
     .from(PHOTO_BUCKET)
-    .upload(path, file, { contentType: file.type });
+    .upload(path, compressed, { contentType: compressed.type });
   if (up.error) throw up.error;
   const { error } = await supabase
     .from("activity_photos")

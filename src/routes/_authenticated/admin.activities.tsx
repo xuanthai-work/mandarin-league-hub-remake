@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { supabase } from "@/integrations/supabase/client";
+import { compressImage, IMAGE_PRESETS } from "@/lib/image-compress";
 import { slugify } from "@/lib/programs";
 import { matchesSearch } from "@/lib/search";
 import { isoToLocal, localToIso } from "@/lib/datetime-local";
@@ -1093,13 +1094,14 @@ function ListTab({
     if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024)
       return setErr("Ảnh JPG/PNG/WebP, tối đa 5MB.");
     setBusy(true);
-    const path = `${crypto.randomUUID()}.${file.name.split(".").pop()}`;
+    const compressed = await compressImage(file, IMAGE_PRESETS.cover);
+    const path = `${crypto.randomUUID()}.${compressed.name.split(".").pop()}`;
     const { error } = await supabase.storage
       .from(ACTIVITY_BUCKET)
-      .upload(path, file, { contentType: file.type });
+      .upload(path, compressed, { contentType: compressed.type });
     setBusy(false);
     if (error) return setErr(error.message);
-    setBannerPreview({ path, url: URL.createObjectURL(file) });
+    setBannerPreview({ path, url: URL.createObjectURL(compressed) });
     setF({ ...f, banner_path: path });
   };
   const patch = async (a: ActivityRow, p: Partial<Omit<ActivityRow, "banner">>) => {

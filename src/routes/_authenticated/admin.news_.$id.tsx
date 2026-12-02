@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { ArrowLeft, Check, Save, Send, Undo2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { compressImage, IMAGE_PRESETS } from "@/lib/image-compress";
 import { slugify } from "@/lib/programs";
 import { NEWS_CATEGORIES } from "@/lib/data/news";
 import {
@@ -352,17 +353,18 @@ function NewsEditor({ id }: { id: string }) {
 
     setBusy(true);
     try {
-      const ext = file.name.split(".").pop() || "png";
+      const compressed = await compressImage(file, IMAGE_PRESETS.cover);
+      const ext = compressed.name.split(".").pop() || "png";
       const path = `${crypto.randomUUID()}.${ext}`;
       const { error } = await supabase.storage
         .from(NEWS_BUCKET)
-        .upload(path, file, { contentType: file.type });
+        .upload(path, compressed, { contentType: compressed.type });
       if (error) throw error;
 
       if (objectUrlRef.current) {
         URL.revokeObjectURL(objectUrlRef.current);
       }
-      const newObjectUrl = URL.createObjectURL(file);
+      const newObjectUrl = URL.createObjectURL(compressed);
       objectUrlRef.current = newObjectUrl;
       setCoverPreviewUrl(newObjectUrl);
       setForm((f) => ({ ...f, cover_path: path }));

@@ -5,6 +5,7 @@ import { AnimatePresence } from "motion/react";
 import { ChevronDown, Plus, Star, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { compressImage, IMAGE_PRESETS } from "@/lib/image-compress";
 import {
   resolveTeacherPhotos,
   TEACHER_BUCKET,
@@ -144,16 +145,17 @@ function TeachersPage() {
       return;
     }
     setUploading(true);
-    const path = `${crypto.randomUUID()}.${file.name.split(".").pop()?.toLowerCase() || "jpg"}`;
+    const compressed = await compressImage(file, IMAGE_PRESETS.card);
+    const path = `${crypto.randomUUID()}.${compressed.name.split(".").pop()?.toLowerCase() || "jpg"}`;
     const { error } = await supabase.storage
       .from(TEACHER_BUCKET)
-      .upload(path, file, { contentType: file.type });
+      .upload(path, compressed, { contentType: compressed.type });
     setUploading(false);
     if (error) {
       toast.error(error.message);
       return;
     }
-    setPreview(URL.createObjectURL(file));
+    setPreview(URL.createObjectURL(compressed));
     setEditRaw({ ...edit, avatar_url: path });
   };
 

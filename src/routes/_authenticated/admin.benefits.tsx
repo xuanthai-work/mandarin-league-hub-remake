@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { compressImage, IMAGE_PRESETS } from "@/lib/image-compress";
 import {
   BENEFIT_ICONS,
   BENEFIT_LOGO_BUCKET,
@@ -137,14 +138,15 @@ function BenefitsAdmin() {
       return void toast.error("Chỉ nhận ảnh PNG, JPG, WebP hoặc SVG");
     if (file.size > 2 * 1024 * 1024) return void toast.error("Logo tối đa 2MB");
     setUploading(true);
-    const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+    const compressed = await compressImage(file, IMAGE_PRESETS.logo);
+    const ext = compressed.name.split(".").pop()?.toLowerCase() || "png";
     const path = `${crypto.randomUUID()}.${ext}`;
     const { error } = await supabase.storage
       .from(BENEFIT_LOGO_BUCKET)
-      .upload(path, file, { contentType: file.type });
+      .upload(path, compressed, { contentType: compressed.type });
     setUploading(false);
     if (error) return void toast.error("Không tải được logo: " + error.message);
-    setPreview(URL.createObjectURL(file));
+    setPreview(URL.createObjectURL(compressed));
     setF0({ ...f, logo_path: path });
     toast.success("Đã tải logo — bấm Lưu để áp dụng");
   };
