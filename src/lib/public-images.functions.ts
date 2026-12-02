@@ -1,5 +1,53 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { createSignedUrlCache } from "@/lib/signed-url-cache";
+
+const SIGN_TTL_SEC = 60 * 60 * 24; // link sống 24 giờ
+const MAX_CACHE_ENTRIES = 1000;
+const makeSignedCache = () =>
+  createSignedUrlCache({
+    ttlMs: SIGN_TTL_SEC * 1000,
+    minRemainingMs: 6 * 60 * 60 * 1000, // còn dưới 6 giờ thì ký lại => một URL ổn định ~18 giờ
+  });
+
+let signedCache = makeSignedCache();
+let cacheCount = 0;
+
+/** Signs missing paths via `signBatch` and caches them by `${bucket}/${path}` to keep public URLs stable. */
+export async function signWithCache(
+  bucket: string,
+  allowed: string[],
+  signBatch: (
+    paths: string[],
+    ttlSec: number,
+  ) => Promise<{ path: string | null; signedUrl: string | null }[]>,
+  now = Date.now(),
+): Promise<Record<string, string>> {
+  if (!allowed.length) return {};
+  const prefix = `${bucket}/`;
+  const { hits, misses } = signedCache.split(
+    allowed.map((p) => `${prefix}${p}`),
+    now,
+  );
+  const out: Record<string, string> = {};
+  for (const [k, url] of hits) out[k.slice(prefix.length)] = url;
+
+  if (misses.length) {
+    if (cacheCount + misses.length > MAX_CACHE_ENTRIES) {
+      signedCache = makeSignedCache();
+      cacheCount = 0;
+    }
+    const missingPaths = misses.map((k) => k.slice(prefix.length));
+    const signed = await signBatch(missingPaths, SIGN_TTL_SEC);
+    for (const s of signed) {
+      if (!s.path || !s.signedUrl) continue;
+      out[s.path] = s.signedUrl;
+      signedCache.set(`${prefix}${s.path}`, s.signedUrl, now);
+      cacheCount += 1;
+    }
+  }
+  return out;
+}
 
 /** Signs images only for content that is publicly published; storage itself is not readable by visitors. */
 const signPublicImages = createServerFn({ method: "POST" })
@@ -41,13 +89,12 @@ const signPublicImages = createServerFn({ method: "POST" })
       allowed = (r ?? []).map((x) => x.logo_path);
     }
     allowed = [...new Set(allowed.filter(Boolean))];
-    if (!allowed.length) return {} as Record<string, string>;
-    const { data: signed } = await supabaseAdmin.storage
-      .from(data.bucket)
-      .createSignedUrls(allowed, 60 * 60 * 6);
-    const out: Record<string, string> = {};
-    for (const s of signed ?? []) if (s.path && s.signedUrl) out[s.path] = s.signedUrl;
-    return out;
+    return signWithCache(data.bucket, allowed, async (paths, ttlSec) => {
+      const { data: signed } = await supabaseAdmin.storage
+        .from(data.bucket)
+        .createSignedUrls(paths, ttlSec);
+      return signed ?? [];
+    });
   });
 
 /** Public signed URLs first; remaining paths (drafts) are signed with the caller's own access (managers only). */
