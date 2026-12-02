@@ -497,12 +497,13 @@ function MemberDashboard() {
           }
         }),
       );
+      await nextFrame();
       const ratio = Math.min(2.5, Math.max(2, window.devicePixelRatio || 2));
       let url = "";
       try {
+        // First pass only warms up Safari (images/fonts); its output is discarded.
+        await toPng(el, { pixelRatio: ratio });
         url = await toPng(el, { pixelRatio: ratio });
-        // Retry once only if Safari returns an empty/blank first pass.
-        if (url.length < 5000) url = await toPng(el, { pixelRatio: ratio });
       } finally {
         originals.forEach((src, img) => {
           img.src = src;
