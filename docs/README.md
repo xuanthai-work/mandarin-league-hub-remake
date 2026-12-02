@@ -323,6 +323,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-236-CONTENT-AUDIT-COALESCE-DRAFTS`                            | Migration 0091: gộp các lần lưu nháp liền nhau trong nhật ký nội dung                                  | 2026-11-23     | **PASS** | [task-ge-236-content-audit-coalesce-drafts.md](tasks/task-ge-236-content-audit-coalesce-drafts.md)                                                       |
 | `TASK-GE-237-CONTENT-SOCIAL-LINKS-SAFE-AND-CONTACT-EMAIL`              | Lọc link mạng xã hội từ CMS và dùng chung một email liên hệ                                            | 2026-11-26     | **PASS** | [task-ge-237-content-social-links-safe-and-contact-email.md](tasks/task-ge-237-content-social-links-safe-and-contact-email.md)                           |
 | `TASK-GE-238-ABOUT-COMMUNITY-LABEL-TRANSLATION`                        | Dịch nhãn "09 · Cộng đồng" ở trang /about sang tiếng Anh và Trung                                      | 2026-11-26     | **PASS** | [task-ge-238-about-community-label-translation.md](tasks/task-ge-238-about-community-label-translation.md)                                               |
+| `TASK-GE-239-MEMBER-PASS-DOWNLOAD-HARDENING`                           | Làm bền nút Tải thẻ: bỏ lỗi font, báo lỗi rõ, spinner, fallback điện thoại                             | 2026-12-02     | **PASS** | [task-ge-239-member-pass-download-hardening.md](tasks/task-ge-239-member-pass-download-hardening.md)                                                     |
 
 ---
 

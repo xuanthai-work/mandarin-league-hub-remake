@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   LayoutGrid,
+  Loader2,
   LogOut,
   Nfc,
   RotateCcw,
@@ -220,6 +221,7 @@ function MemberDashboard() {
   }, [pass.data?.pass_token]);
 
   const [savedImg, setSavedImg] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const [layout, setLayout] = useState<"h" | "v">("h");
   const [err, setErr] = useState("");
 
@@ -446,36 +448,52 @@ function MemberDashboard() {
     </div>
   );
   const downloadCard = async () => {
-    if (!cardRef.current) return;
+    const el = cardRef.current;
+    if (!el || exporting) return;
+    setExporting(true);
     const restoreFront = isFlipped;
     setErr("");
-    if (restoreFront) {
-      setFlatten(true);
-      flipTo(false);
-      await nextFrame();
-    }
-    const el = cardRef.current;
-    el.classList.add("is-exporting");
     const fileName = `${m.member_code}-member-pass.png`;
     try {
+      if (restoreFront) {
+        setFlatten(true);
+        flipTo(false);
+        await nextFrame();
+      }
+      el.classList.add("is-exporting");
       // Inline the signed avatar as a data URL so export never hits CORS/cache-bust issues on mobile.
       const imgs = Array.from(el.querySelectorAll("img"));
       const originals = new Map<HTMLImageElement, string>();
       await Promise.all(
         imgs.map(async (img) => {
           if (!img.src.startsWith("http")) return;
+          let cancelled = false;
+          let timer: ReturnType<typeof setTimeout> | undefined;
           try {
-            const b = await (await fetch(img.src, { mode: "cors" })).blob();
-            const d = await new Promise<string>((r) => {
-              const fr = new FileReader();
-              fr.onload = () => r(fr.result as string);
-              fr.readAsDataURL(b);
-            });
-            originals.set(img, img.src);
-            img.src = d;
-            await img.decode().catch(() => {});
+            await Promise.race([
+              (async () => {
+                const b = await (await fetch(img.src, { mode: "cors" })).blob();
+                const d = await new Promise<string>((r) => {
+                  const fr = new FileReader();
+                  fr.onload = () => r(fr.result as string);
+                  fr.readAsDataURL(b);
+                });
+                if (cancelled) return;
+                originals.set(img, img.src);
+                img.src = d;
+                await img.decode().catch(() => {});
+              })(),
+              new Promise<never>((_, rej) => {
+                timer = setTimeout(() => {
+                  cancelled = true;
+                  rej(new Error("avatar timeout"));
+                }, 5000);
+              }),
+            ]);
           } catch {
             /* keep original */
+          } finally {
+            clearTimeout(timer);
           }
         }),
       );
@@ -483,9 +501,9 @@ function MemberDashboard() {
       let url = "";
       try {
         url = await toPng(el, { pixelRatio: ratio });
-        url = await toPng(el, { pixelRatio: ratio });
+        // Retry once only if Safari returns an empty/blank first pass.
+        if (url.length < 5000) url = await toPng(el, { pixelRatio: ratio });
       } finally {
-        // second pass fixes blank images on Safari
         originals.forEach((src, img) => {
           img.src = src;
         });
@@ -498,7 +516,8 @@ function MemberDashboard() {
           await navigator.share({ files: [file], title: "Thẻ thành viên TML" });
           return;
         } catch (e) {
-          if ((e as Error).name === "AbortError") return;
+          if ((e as { name?: string })?.name === "AbortError") return;
+          console.warn("navigator.share failed, falling back to savedImg", e);
         }
       }
       if (isMobile) {
@@ -512,7 +531,8 @@ function MemberDashboard() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    } catch {
+    } catch (e) {
+      console.error("downloadCard failed", e);
       setErr("Không tải được thẻ, vui lòng thử lại.");
     } finally {
       el.classList.remove("is-exporting");
@@ -520,6 +540,7 @@ function MemberDashboard() {
         setFlatten(false);
         flipTo(true);
       }
+      setExporting(false);
     }
   };
 
@@ -538,12 +559,6 @@ function MemberDashboard() {
           />
           Cổng thành viên
         </div>
-
-        {err && (
-          <p className="mx-auto mt-4 max-w-xl rounded-lg bg-destructive/20 px-3 py-2 text-center text-sm text-destructive">
-            {err}
-          </p>
-        )}
 
         {congrats && (
           <div
@@ -1040,8 +1055,18 @@ function MemberDashboard() {
 
         {/* ===== Floating dock ===== */}
         <div className="mt-6 flex flex-wrap items-center justify-center gap-1 rounded-full border border-white/15 bg-white/5 p-1.5 backdrop-blur">
-          <button type="button" onClick={downloadCard} className={dockItem} title="Tải thẻ ảnh">
-            <Download className="h-4 w-4" />
+          <button
+            type="button"
+            onClick={downloadCard}
+            disabled={exporting}
+            className={`${dockItem} disabled:pointer-events-none disabled:opacity-50`}
+            title="Tải thẻ ảnh"
+          >
+            {exporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
             Tải thẻ
           </button>
           <Link to="/admin" className={dockItem}>
@@ -1053,6 +1078,15 @@ function MemberDashboard() {
             Đăng xuất
           </button>
         </div>
+
+        {err && (
+          <p
+            role="alert"
+            className="mx-auto mt-3 max-w-xl rounded-lg bg-destructive/20 px-3 py-2 text-center text-sm text-destructive"
+          >
+            {err}
+          </p>
+        )}
 
         <p className="mt-3 text-center text-xs portal-ink-muted">
           Đổi ảnh, họ tên hoặc mật khẩu tại{" "}
