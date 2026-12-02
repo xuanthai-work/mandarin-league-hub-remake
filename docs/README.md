@@ -326,6 +326,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-239-MEMBER-PASS-DOWNLOAD-HARDENING`                           | Làm bền nút Tải thẻ: bỏ lỗi font, báo lỗi rõ, spinner, fallback điện thoại                             | 2026-12-02     | **PASS** | [task-ge-239-member-pass-download-hardening.md](tasks/task-ge-239-member-pass-download-hardening.md)                                                     |
 | `TASK-GE-240-DEPARTMENTS-HIDE-ON-LEAVE-LEADERS`                        | Trang Ban không hiện Trưởng Ban / Phó Ban đang tạm nghỉ                                                | 2026-12-02     | **PASS** | [task-ge-240-departments-hide-on-leave-leaders.md](tasks/task-ge-240-departments-hide-on-leave-leaders.md)                                               |
 | `TASK-GE-241-MEMBER-PASS-SAFARI-BLANK-AVATAR`                          | Sửa ảnh thẻ tải trên iPhone bị trống avatar (chạy lại 2 lượt toPng)                                    | 2026-12-02     | **PASS** | [task-ge-241-member-pass-safari-blank-avatar.md](tasks/task-ge-241-member-pass-safari-blank-avatar.md)                                                   |
+| `TASK-GE-242-MEMBER-PASS-EXPORT-NO-PSEUDO-ARTIFACTS`                   | Bỏ vệt gradient lạ trên ảnh thẻ tải về trên iPhone (tắt pseudo-element khi xuất)                       | 2026-12-02     | **PASS** | [task-ge-242-member-pass-export-no-pseudo-artifacts.md](tasks/task-ge-242-member-pass-export-no-pseudo-artifacts.md)                                     |
 
 ---
 

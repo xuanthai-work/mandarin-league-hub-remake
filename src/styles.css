@@ -970,9 +970,6 @@
   border-bottom-left-radius: inherit;
   border-bottom-right-radius: inherit;
 }
-.tml-pass.is-exporting::after {
-  display: none;
-}
 @media (prefers-reduced-motion: reduce) {
   .tml-pass,
   .tml-pass *,
@@ -2175,8 +2172,24 @@
   animation: beam-spin 6s linear infinite;
 }
 
-.tml-pass.is-exporting::before {
-  display: none;
+/* Export: html-to-image skips pseudo-elements whose content is none, so Safari never paints
+   the shimmer / border-beam gradients (it cannot render mask-composite or blend modes in foreignObject). */
+.tml-pass.is-exporting::before,
+.tml-pass.is-exporting::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  -webkit-mask: none !important;
+  mask: none !important;
+  animation: none !important;
+}
+
+/* Safari also paints these wrongly inside foreignObject; they are decoration only. */
+.tml-pass.is-exporting,
+.tml-pass.is-exporting * {
+  mix-blend-mode: normal !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
