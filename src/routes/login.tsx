@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Lock, Mail } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { isResetSendFailure } from "@/lib/password-reset";
 import { routeAfterLogin } from "@/lib/portal";
 
 export const Route = createFileRoute("/login")({
@@ -41,10 +42,15 @@ function LoginPage() {
     setError("");
     setInfo("");
     if (mode === "forgot") {
-      await supabase.auth.resetPasswordForEmail(email, {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
       setBusy(false);
+      if (isResetSendFailure(error)) {
+        return setError(
+          "Hiện chưa gửi được email. Vui lòng thử lại sau hoặc liên hệ community@themandarinleague.com.",
+        );
+      }
       return setInfo(
         "Nếu email đã được TML cấp tài khoản, bạn sẽ nhận được liên kết đặt lại mật khẩu.",
       );
