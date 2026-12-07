@@ -531,7 +531,7 @@ function DecisionTab({
                 rows={3}
                 maxLength={1500}
                 className="border-gold/50"
-                placeholder="VD: Bạn vui lòng mở quyền xem Google Drive của CV và phản hồi về hr@themandarinleague.bond"
+                placeholder="VD: Bạn vui lòng mở quyền xem Google Drive của CV và phản hồi về hr@themandarinleague.com"
                 value={msg}
                 onChange={(e) => setMsg(e.target.value)}
               />
@@ -849,8 +849,8 @@ function WelcomeQr({
     year: "numeric",
   });
   const origin =
-    typeof window !== "undefined" && /themandarinleague\.bond$/.test(window.location.hostname)
-      ? "https://www.themandarinleague.bond"
+    typeof window !== "undefined" && /themandarinleague\.com$/.test(window.location.hostname)
+      ? "https://themandarinleague.com"
       : typeof window !== "undefined"
         ? window.location.origin
         : "";

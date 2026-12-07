@@ -126,7 +126,7 @@ export function ApplicationLookup({ initial = "" }: { initial?: string }) {
   );
 }
 
-const HR = "hr@themandarinleague.bond";
+const HR = "hr@themandarinleague.com";
 const NOTICE: Record<string, { tone: string; title: string; body: string }> = {
   submitted: {
     tone: "bg-secondary text-foreground",

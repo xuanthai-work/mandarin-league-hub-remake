@@ -10,7 +10,7 @@ import { useSiteContent } from "@/lib/site-content";
 export const Route = createFileRoute("/contact")({
   staticData: { sitemap: true },
   head: () => ({
-    meta: pageMeta("Liên hệ", "Liên hệ The Mandarin League qua community@themandarinleague.bond."),
+    meta: pageMeta("Liên hệ", "Liên hệ The Mandarin League qua community@themandarinleague.com."),
   }),
   component: PContact,
 });

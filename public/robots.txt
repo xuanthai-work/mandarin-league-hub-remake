@@ -19,4 +19,4 @@ Disallow: /reset-password
 Disallow: /change-password
 Disallow: /member/dashboard
 
-Sitemap: https://themandarinleague.bond/sitemap.xml
+Sitemap: https://themandarinleague.com/sitemap.xml

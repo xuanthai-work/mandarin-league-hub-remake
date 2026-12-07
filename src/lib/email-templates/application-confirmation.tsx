@@ -158,7 +158,7 @@ function ApplicationConfirmationEmail({
             </Text>
 
             <Button
-              href="https://themandarinleague.bond/join"
+              href="https://themandarinleague.com/join"
               style={{
                 backgroundColor: NAVY,
                 color: "#FFFFFF",
@@ -193,10 +193,10 @@ function ApplicationConfirmationEmail({
               Connecting learners, educators &amp; opportunities across Vietnam and China
             </Text>
             <Text style={{ margin: 0, fontSize: 13, color: "#4B5563" }}>
-              📧 community@themandarinleague.bond
+              📧 community@themandarinleague.com
             </Text>
             <Text style={{ margin: "2px 0 0", fontSize: 13, color: "#4B5563" }}>
-              🌐 themandarinleague.bond
+              🌐 themandarinleague.com
             </Text>
           </Section>
         </Container>

@@ -10,7 +10,7 @@ import {
   type SitemapEntry,
 } from "@/lib/sitemap";
 
-const BASE_URL = "https://themandarinleague.bond";
+const BASE_URL = "https://themandarinleague.com";
 
 export const Route = createFileRoute("/sitemap.xml")({
   staticData: { sitemap: false },

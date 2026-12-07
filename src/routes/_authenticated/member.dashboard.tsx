@@ -213,7 +213,7 @@ function MemberDashboard() {
       setQr("");
       return;
     }
-    QRCode.toDataURL(`https://member.themandarinleague.bond/library-access?pass=${t}`, {
+    QRCode.toDataURL(`https://member.themandarinleague.com/library-access?pass=${t}`, {
       margin: 0,
       width: 200,
       errorCorrectionLevel: "M",
@@ -1047,7 +1047,7 @@ function MemberDashboard() {
                 </div>
                 <div className="tml-pass-foot shrink-0 px-3 py-1 text-center text-[7px] leading-tight tracking-[0.06em] md:px-6 md:py-2 md:text-[11px]">
                   Bảo mật TML · Hỗ trợ kỹ thuật: Ban Công nghệ &amp; Hệ thống ·
-                  community@themandarinleague.bond
+                  community@themandarinleague.com
                 </div>
               </div>
             </div>

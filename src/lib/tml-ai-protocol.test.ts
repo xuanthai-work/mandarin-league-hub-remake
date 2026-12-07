@@ -11,7 +11,7 @@ const doc: PublicAiDocument = {
   title: "Khóa học",
   content: "Khóa học HSK có thông tin đăng ký công khai.",
   keywords: ["khóa học", "HSK"],
-  source_url: "https://www.themandarinleague.bond/courses",
+  source_url: "https://themandarinleague.com/courses",
   updated_at: "2026-10-24T00:00:00Z",
   status: "approved",
   scope: "public",

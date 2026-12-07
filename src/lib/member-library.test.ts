@@ -16,9 +16,9 @@ describe("Member Pass input boundary", () => {
     expect(librarySessionSchema.safeParse("b".repeat(64)).success).toBe(true);
   });
   it("QR access lives on the member portal and retains the scanned token across portal redirects", () => {
-    expect(domainRedirect("themandarinleague.bond", "/library-access", "?pass=abc")).toBe(
-      "https://member.themandarinleague.bond/library-access?pass=abc",
+    expect(domainRedirect("themandarinleague.com", "/library-access", "?pass=abc")).toBe(
+      "https://member.themandarinleague.com/library-access?pass=abc",
     );
-    expect(domainRedirect("member.themandarinleague.bond", "/library-access")).toBeNull();
+    expect(domainRedirect("member.themandarinleague.com", "/library-access")).toBeNull();
   });
 });

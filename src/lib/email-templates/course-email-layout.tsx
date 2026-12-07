@@ -73,10 +73,10 @@ export function CourseEmailLayout({
               BAN CHUYÊN MÔN – GIẢNG DẠY · THE MANDARIN LEAGUE
             </Text>
             <Text style={{ margin: "6px 0 0", fontSize: 13, color: "#4B5563" }}>
-              📧 community@themandarinleague.bond
+              📧 community@themandarinleague.com
             </Text>
             <Text style={{ margin: "2px 0 0", fontSize: 13, color: "#4B5563" }}>
-              🌐 themandarinleague.bond
+              🌐 themandarinleague.com
             </Text>
           </Section>
         </Container>

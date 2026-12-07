@@ -126,7 +126,7 @@ export const submitEnrollment = createServerFn({ method: "POST" })
           submittedAt,
         },
         idempotencyKey: `enrollment-confirm-${row.code}`,
-        replyTo: "community@themandarinleague.bond",
+        replyTo: "community@themandarinleague.com",
       });
     } catch (e) {
       console.error("enrollment confirmation email failed", e);
@@ -181,7 +181,7 @@ export const reviewEnrollment = createServerFn({ method: "POST" })
             feeNote: data.feeNote,
           },
           idempotencyKey: `enrollment-approved-${row.code}-${data.zaloLink}`,
-          replyTo: "community@themandarinleague.bond",
+          replyTo: "community@themandarinleague.com",
         });
         emailed = !!r?.sent;
       } catch (e) {

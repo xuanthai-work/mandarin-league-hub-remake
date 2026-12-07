@@ -34,7 +34,7 @@ export type ChatEvent =
   | { type: "done"; kind: "generated" | "verified" | "unconfirmed" }
   | { type: "error"; message: string; status: number };
 export const UNCONFIRMED =
-  "Thông tin này chưa được xác nhận trong tài liệu công khai đã duyệt. Vui lòng liên hệ community@themandarinleague.bond để được hỗ trợ.";
+  "Thông tin này chưa được xác nhận trong tài liệu công khai đã duyệt. Vui lòng liên hệ community@themandarinleague.com để được hỗ trợ.";
 export const QUOTA_MESSAGE =
   "Đã chạm hạn mức Gemini của Google (429). Vui lòng thử lại khi hạn mức được khôi phục; hệ thống không tự gửi lại câu hỏi.";
 

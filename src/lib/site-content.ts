@@ -107,7 +107,7 @@ type SiteSettingsBase = {
 export type SiteSettings = SiteSettingsBase & Translations<SiteTextFieldKey>;
 export const SITE_DEFAULTS: SiteSettings = {
   ...blankTranslations(SITE_TEXT_KEYS),
-  email: "community@themandarinleague.bond",
+  email: "community@themandarinleague.com",
   facebook: "https://www.facebook.com/themandarinleague/",
   instagram: "https://www.instagram.com/liendoanhanngu?stkn=MXJzbXhkY3kyNDc2aw==",
   threads: "https://www.threads.com/@liendoanhanngu",

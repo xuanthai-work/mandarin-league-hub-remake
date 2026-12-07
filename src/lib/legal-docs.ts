@@ -1,7 +1,7 @@
 import type { Lang } from "@/lib/i18n";
 
 export const LEGAL_UPDATED = "2026-11-08";
-export const LEGAL_CONTACT = "community@themandarinleague.bond";
+export const LEGAL_CONTACT = "community@themandarinleague.com";
 
 /** Google requires this sentence verbatim (English) for apps using Google user data. */
 export const LIMITED_USE_STATEMENT =
@@ -28,7 +28,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     title: "Chính sách quyền riêng tư",
     updatedLabel: "Cập nhật lần cuối",
     intro:
-      "The Mandarin League (TML) vận hành website themandarinleague.bond cùng các cổng join.themandarinleague.bond và member.themandarinleague.bond. Chính sách này giải thích chúng tôi thu thập thông tin gì, dùng vào việc gì, chia sẻ với ai và bạn có những quyền gì.",
+      "The Mandarin League (TML) vận hành website themandarinleague.com cùng các cổng join.themandarinleague.com và member.themandarinleague.com. Chính sách này giải thích chúng tôi thu thập thông tin gì, dùng vào việc gì, chia sẻ với ai và bạn có những quyền gì.",
     sections: [
       {
         id: "collect",
@@ -116,7 +116,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     title: "隐私政策",
     updatedLabel: "最后更新",
     intro:
-      "The Mandarin League（TML）运营网站 themandarinleague.bond 以及 join.themandarinleague.bond 和 member.themandarinleague.bond 两个门户。本政策说明我们收集哪些信息、如何使用、与谁共享，以及你拥有哪些权利。",
+      "The Mandarin League（TML）运营网站 themandarinleague.com 以及 join.themandarinleague.com 和 member.themandarinleague.com 两个门户。本政策说明我们收集哪些信息、如何使用、与谁共享，以及你拥有哪些权利。",
     sections: [
       {
         id: "collect",
@@ -200,7 +200,7 @@ export const PRIVACY: Record<Lang, LegalDoc> = {
     title: "Privacy Policy",
     updatedLabel: "Last updated",
     intro:
-      "The Mandarin League (TML) operates themandarinleague.bond and the join.themandarinleague.bond and member.themandarinleague.bond portals. This policy explains what information we collect, how we use it, who we share it with and what rights you have.",
+      "The Mandarin League (TML) operates themandarinleague.com and the join.themandarinleague.com and member.themandarinleague.com portals. This policy explains what information we collect, how we use it, who we share it with and what rights you have.",
     sections: [
       {
         id: "collect",
@@ -289,7 +289,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
     title: "Điều khoản sử dụng",
     updatedLabel: "Cập nhật lần cuối",
     intro:
-      "Điều khoản này áp dụng khi bạn sử dụng website themandarinleague.bond và các cổng join.themandarinleague.bond, member.themandarinleague.bond do The Mandarin League (TML) vận hành. Khi sử dụng website, bạn đồng ý với điều khoản này và với {privacy}.",
+      "Điều khoản này áp dụng khi bạn sử dụng website themandarinleague.com và các cổng join.themandarinleague.com, member.themandarinleague.com do The Mandarin League (TML) vận hành. Khi sử dụng website, bạn đồng ý với điều khoản này và với {privacy}.",
     sections: [
       {
         id: "services",
@@ -367,7 +367,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
     title: "使用条款",
     updatedLabel: "最后更新",
     intro:
-      "本条款适用于你使用由 The Mandarin League（TML）运营的 themandarinleague.bond 网站以及 join.themandarinleague.bond、member.themandarinleague.bond 门户。使用本网站即表示你同意本条款以及我们的 {privacy}。",
+      "本条款适用于你使用由 The Mandarin League（TML）运营的 themandarinleague.com 网站以及 join.themandarinleague.com、member.themandarinleague.com 门户。使用本网站即表示你同意本条款以及我们的 {privacy}。",
     sections: [
       {
         id: "services",
@@ -443,7 +443,7 @@ export const TERMS: Record<Lang, LegalDoc> = {
     title: "Terms of Service",
     updatedLabel: "Last updated",
     intro:
-      "These terms apply when you use themandarinleague.bond and the join.themandarinleague.bond and member.themandarinleague.bond portals operated by The Mandarin League (TML). By using the website you agree to these terms and to our {privacy}.",
+      "These terms apply when you use themandarinleague.com and the join.themandarinleague.com and member.themandarinleague.com portals operated by The Mandarin League (TML). By using the website you agree to these terms and to our {privacy}.",
     sections: [
       {
         id: "services",

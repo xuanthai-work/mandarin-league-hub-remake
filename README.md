@@ -71,7 +71,7 @@ Build và email đã tách khỏi nền tảng cũ: `vite.config.ts` dùng plugi
 1. Tạo Supabase project riêng, chạy migrations trong `supabase/migrations` (chạy bằng SQL Editor), tạo buckets (mục Supabase setup).
 2. `pg_dump` dữ liệu từ project hiện tại rồi import sang project mới.
 3. Điền `.env`/biến môi trường hosting (Supabase, `RESEND_API_KEY`) và xác thực domain gửi email.
-4. `pnpm run build` rồi deploy lên Cloudflare Workers/Vercel/Node; trỏ DNS `themandarinleague.bond`.
+4. `pnpm run build` rồi deploy lên Cloudflare Workers/Vercel/Node; trỏ DNS `themandarinleague.com`.
 5. Cấu hình SMTP cho Supabase Auth (email xác nhận, reset mật khẩu).
 
 AI nội bộ (trích xuất chứng nhận, onboarding, AI tuyển dụng) gọi thẳng Google Gemini API bằng `GOOGLE_AI_INTERNAL_KEY`, tách khỏi `GOOGLE_API_KEY` của TML AI công khai.

@@ -6,7 +6,7 @@ import { TEMPLATES } from "./registry";
 // Server-only: reads RESEND_API_KEY. Never import from client components.
 
 const SITE_NAME = "The Mandarin League";
-const FROM_DOMAIN = "themandarinleague.bond";
+const FROM_DOMAIN = "themandarinleague.com";
 
 export type SendTemplateEmailResult =
   { sent: true } | { sent: false; reason: "recipient_suppressed" | string };

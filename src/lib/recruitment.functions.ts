@@ -195,7 +195,7 @@ export const submitApplication = createServerFn({ method: "POST" })
           }).format(new Date()),
         },
         idempotencyKey: `application-confirm-${row.code}`,
-        replyTo: "community@themandarinleague.bond",
+        replyTo: "community@themandarinleague.com",
       });
     } catch (e) {
       console.error("application confirmation email failed", e);

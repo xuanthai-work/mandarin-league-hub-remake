@@ -115,7 +115,7 @@ export async function handleTmlAi(request: Request): Promise<Response> {
       return Response.json(
         {
           message:
-            "Chưa thể đọc tài liệu đã duyệt. Vui lòng liên hệ community@themandarinleague.bond.",
+            "Chưa thể đọc tài liệu đã duyệt. Vui lòng liên hệ community@themandarinleague.com.",
         },
         { status: 503 },
       );

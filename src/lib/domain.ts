@@ -1,5 +1,5 @@
 /** Maps the 3 TML hostnames to the paths each portal serves. Other hosts (preview, localhost) never redirect. */
-const ROOT_DOMAIN = "themandarinleague.bond";
+const ROOT_DOMAIN = "themandarinleague.com";
 const MAIN_ORIGIN = `https://${ROOT_DOMAIN}`;
 const JOIN_ORIGIN = `https://join.${ROOT_DOMAIN}`;
 const MEMBER_ORIGIN = `https://member.${ROOT_DOMAIN}`;

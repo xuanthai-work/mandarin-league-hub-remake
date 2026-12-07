@@ -67,7 +67,7 @@ describe("fieldError", () => {
 
   describe("email validation", () => {
     it("accepts valid email addresses", () => {
-      expect(fieldError("email", "community@themandarinleague.bond")).toBeNull();
+      expect(fieldError("email", "community@themandarinleague.com")).toBeNull();
       expect(fieldError("email", "user@domain.vn")).toBeNull();
       expect(fieldError("email", "admin.tml@sub.domain.com")).toBeNull();
     });

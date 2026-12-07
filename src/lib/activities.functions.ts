@@ -107,7 +107,7 @@ export const submitActivityRegistration = createServerFn({ method: "POST" })
           submittedAt,
         },
         idempotencyKey: `activity-reg-${row.code}`,
-        replyTo: "community@themandarinleague.bond",
+        replyTo: "community@themandarinleague.com",
       });
     } catch (e) {
       console.error("activity registration email failed", e);
