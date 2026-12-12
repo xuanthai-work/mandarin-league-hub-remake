@@ -2,7 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { APP_STATUS, CV_EXT, FILE_EXT, deptName, topicApplies, type Choice } from "./recruitment";
+import {
+  APP_STATUS,
+  CV_EXT,
+  FILE_EXT,
+  deptName,
+  periodState,
+  todayISO,
+  topicApplies,
+  type Choice,
+} from "./recruitment";
 
 const ext = (n: string) => n.split(".").pop()?.toLowerCase() ?? "";
 
@@ -88,13 +97,13 @@ export const submitApplication = createServerFn({ method: "POST" })
     }
     const data = parsed.data;
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayISO();
     const { data: period } = await db
       .from("recruitment_periods")
       .select("*")
       .eq("id", data.periodId)
       .maybeSingle();
-    if (!period || period.status !== "open" || today < period.starts_on || today > period.ends_on)
+    if (!period || periodState(period, today) !== "open")
       return { ok: false as const, error: "Đợt tuyển này hiện không nhận hồ sơ." };
     if (new Set(data.positionIds).size !== data.positionIds.length)
       return { ok: false as const, error: "Hai nguyện vọng không được trùng nhau." };

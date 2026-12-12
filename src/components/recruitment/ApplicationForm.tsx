@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Recaptcha, type RecaptchaHandle } from "@/components/Recaptcha";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, Loader2, Upload } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { createApplicationUpload, submitApplication } from "@/lib/recruitment.functions";
 import {
@@ -10,11 +10,17 @@ import {
   FILE_EXT,
   MAX_FILE_MB,
   canonicalKind,
+  daysUntilPeriodStart,
   deptName,
   parseDob,
+  periodState,
+  publicRecruitmentState,
   topicApplies,
   type Answers,
+  type PublicPeriod,
 } from "@/lib/recruitment";
+import { useVietnamToday } from "@/components/recruitment/useVietnamToday";
+import { RecruitmentCountdownText } from "@/components/recruitment/RecruitmentCountdownText";
 import { ChoiceAnswerList } from "./ChoiceAnswerList";
 import { DobPicker } from "./DobPicker";
 
@@ -37,25 +43,32 @@ type Question = {
   sort_order: number;
 };
 
-async function loadOpen() {
+async function loadOpen(today: string) {
   const { data: periods } = await supabase
     .from("recruitment_periods")
-    .select("*")
-    .eq("status", "open")
-    .limit(1);
-  const period = periods?.[0];
-  if (!period) return null;
-  const [{ data: positions }, { data: topics }, { data: questions }] = await Promise.all([
-    supabase
-      .from("recruitment_positions")
-      .select("*")
-      .eq("period_id", period.id)
-      .eq("enabled", true),
+    .select("id, name, description, starts_on, ends_on, status")
+    .in("status", ["open", "scheduled"])
+    .gte("ends_on", today)
+    .order("starts_on");
+  const publicState = publicRecruitmentState((periods ?? []) as PublicPeriod[], today);
+  if (publicState.kind === "none") return null;
+  const period = publicState.period;
+  const state = periodState(period, today);
+  const { data: positions } = await supabase
+    .from("recruitment_positions")
+    .select("id, period_id, department, position")
+    .eq("period_id", period.id)
+    .eq("enabled", true);
+  // Before the start date only the announcement is public; no form is offered.
+  if (state !== "open")
+    return { period, state, positions: positions ?? [], topics: [], questions: [] };
+  const [{ data: topics }, { data: questions }] = await Promise.all([
     supabase.from("recruitment_topics").select("*").eq("visible", true).order("sort_order"),
     supabase.from("recruitment_questions").select("*").eq("visible", true).order("sort_order"),
   ]);
   return {
     period,
+    state,
     positions: positions ?? [],
     topics: ((topics ?? []) as Topic[]).filter(
       (t) => t.period_id == null || t.period_id === period.id,
@@ -64,6 +77,13 @@ async function loadOpen() {
   };
 }
 
+const fmtDay = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString("vi-VN", {
+    timeZone: "UTC",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 const input =
   "mt-1 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
 const Label = ({ children, required }: { children: React.ReactNode; required?: boolean }) => (
@@ -77,7 +97,11 @@ export function ApplicationForm({
   onLookup,
   department,
 }: { onLookup?: (code: string) => void; department?: string | undefined } = {}) {
-  const { data, isLoading } = useQuery({ queryKey: ["open-recruitment"], queryFn: loadOpen });
+  const today = useVietnamToday();
+  const { data, isLoading } = useQuery({
+    queryKey: ["open-recruitment", today],
+    queryFn: () => loadOpen(today),
+  });
   const upload = useServerFn(createApplicationUpload);
   const submit = useServerFn(submitApplication);
   const [step, setStep] = useState(1);
@@ -146,6 +170,7 @@ export function ApplicationForm({
   const choiceTopics = (c: { department: string; position: string }) =>
     (data?.topics ?? []).filter((t) => topicApplies(t, c));
   const commonTopics = (data?.topics ?? []).filter((t) => t.department == null);
+  const daysLeft = data ? daysUntilPeriodStart(data.period, today) : 0;
 
   if (isLoading)
     return (
@@ -153,7 +178,53 @@ export function ApplicationForm({
         <Loader2 className="h-6 w-6 animate-spin text-primary" />
       </div>
     );
-  if (!data || data.positions.length === 0)
+  if (!data)
+    return (
+      <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
+        <p className="font-semibold text-primary-deep">Hiện chưa có đợt tuyển nào đang mở</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Vui lòng theo dõi TML để cập nhật đợt tuyển tiếp theo.
+        </p>
+      </div>
+    );
+  if (data.state === "scheduled")
+    return (
+      <div className="rounded-2xl border border-primary/30 bg-card p-6 text-center shadow-sm md:p-8">
+        <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-full border border-primary/25 bg-primary/[0.07] px-3.5 py-1.5 text-xs font-semibold text-primary">
+          <span className="inline-flex items-center gap-1.5 uppercase tracking-wide">
+            <Clock className="h-3.5 w-3.5" aria-hidden /> Sắp mở
+          </span>
+          <span className="h-3 w-px bg-primary/30" aria-hidden />
+          <RecruitmentCountdownText days={daysLeft} />
+        </span>
+        <h3 className="mt-3 text-xl font-bold text-primary-deep">{data.period.name}</h3>
+        {data.period.description && (
+          <p className="mx-auto mt-2 max-w-2xl whitespace-pre-line text-left text-sm text-muted-foreground">
+            {data.period.description}
+          </p>
+        )}
+        <p className="mt-4 text-sm font-medium text-foreground">
+          Nhận hồ sơ từ {fmtDay(data.period.starts_on)} đến hết {fmtDay(data.period.ends_on)}
+        </p>
+        {data.positions.length > 0 && (
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {data.positions.map((p) => (
+              <span
+                key={p.id}
+                className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-foreground"
+              >
+                {deptName(p.department)} — {p.position}
+              </span>
+            ))}
+          </div>
+        )}
+        <p className="mt-4 text-xs text-muted-foreground">
+          Biểu mẫu đăng ký sẽ tự mở vào ngày {fmtDay(data.period.starts_on)}. Bạn quay lại trang này
+          để nộp hồ sơ nhé.
+        </p>
+      </div>
+    );
+  if (data.positions.length === 0)
     return (
       <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
         <p className="font-semibold text-primary-deep">Hiện chưa có đợt tuyển nào đang mở</p>
@@ -359,7 +430,9 @@ export function ApplicationForm({
           {data.period.name}
         </div>
         {data.period.description && (
-          <p className="mt-1 text-sm text-muted-foreground">{data.period.description}</p>
+          <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
+            {data.period.description}
+          </p>
         )}
         <div className="mt-4 flex gap-2">
           {["Thông tin & nguyện vọng", "Câu hỏi theo Ban", "Hoàn tất"].map((s, i) => (

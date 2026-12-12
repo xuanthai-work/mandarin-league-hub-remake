@@ -17,17 +17,179 @@ export const defaultPosition = (dept: string, wanted?: string | null) => {
 
 export const PERIOD_STATUS: Record<string, string> = {
   draft: "Nháp",
+  scheduled: "Sắp mở",
   open: "Đang mở",
   paused: "Tạm đóng",
   ended: "Đã kết thúc",
   cancelled: "Đã hủy",
 };
+
+export type PeriodWindow = {
+  id: string;
+  status: string;
+  starts_on: string;
+  ends_on: string;
+};
+
+/** Public announcement fields: never applicant, note or configuration data. */
+export type PublicPeriod = {
+  id: string;
+  name: string;
+  description: string;
+  starts_on: string;
+  ends_on: string;
+  status: string;
+};
+
+export const VN_OFFSET_MS = 7 * 3_600_000;
+const DAY_MS = 86_400_000;
+
 /**
- * A period has a single "not open yet" state. The legacy `scheduled` value is
- * folded into `draft` so admins never see two labels that mean the same thing.
+ * Today's calendar date in Vietnam (`YYYY-MM-DD`), the same form Postgres stores
+ * in `date` columns. Vietnam is UTC+7 all year, so a fixed offset is exact and
+ * keeps the admin, the public page and the server on one calendar day.
  */
-export const periodStatus = (status: string) => (status === "scheduled" ? "draft" : status);
-export const periodStatusLabel = (status: string) => PERIOD_STATUS[periodStatus(status)] ?? status;
+export const vietnamTodayISO = (now: Date = new Date()) =>
+  new Date(now.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
+
+/** The project-wide "today" for recruitment dates. */
+export const todayISO = vietnamTodayISO;
+
+/** The next Vietnam midnight as a `Date` (used to refresh public state without a reload). */
+export function nextVietnamMidnight(now: Date = new Date()): Date {
+  const vn = new Date(now.getTime() + VN_OFFSET_MS);
+  const next = Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate() + 1);
+  return new Date(next - VN_OFFSET_MS);
+}
+
+/** Whole calendar days from `fromISO` to `toISO` (positive when `toISO` is later). */
+export function calendarDaysBetween(fromISO: string, toISO: string): number {
+  return Math.round(
+    (Date.parse(`${toISO}T00:00:00Z`) - Date.parse(`${fromISO}T00:00:00Z`)) / DAY_MS,
+  );
+}
+
+/**
+ * A published period is announced on /join the moment it is published; its start
+ * date only decides whether it is still "Sắp mở" or already accepting applications.
+ * Both stored statuses mean published: `open` is written by the publish action and
+ * `scheduled` is kept for rows published before this rule existed.
+ */
+export const isPublishedPeriod = (status: string) => status === "open" || status === "scheduled";
+
+/**
+ * Whether the public may see a period today. Publishing makes a campaign visible at
+ * once (even when it starts next month), so the only date that matters here is the
+ * inclusive end date. Draft, paused, cancelled and ended rows stay private.
+ */
+export function isPubliclyVisiblePeriod(
+  p: Pick<PublicPeriod, "status" | "ends_on">,
+  today = todayISO(),
+): boolean {
+  return isPublishedPeriod(p.status) && p.ends_on >= today;
+}
+
+/**
+ * The state a recruitment period is actually in on a given day. A published
+ * period (`scheduled`/`open`) is date-driven: before the start date it only
+ * announces itself, from the start date through the inclusive end date it
+ * accepts applications, and after the end date it is finished. Every other
+ * stored status (draft, paused, ended, cancelled) stays exactly as saved.
+ */
+export function periodState(
+  p: Pick<PeriodWindow, "status" | "starts_on" | "ends_on">,
+  today = todayISO(),
+): string {
+  if (!isPublishedPeriod(p.status)) return p.status;
+  if (today < p.starts_on) return "scheduled";
+  if (today > p.ends_on) return "ended";
+  return "open";
+}
+export const periodAcceptsApplications = (
+  p: Pick<PeriodWindow, "status" | "starts_on" | "ends_on">,
+  today = todayISO(),
+) => periodState(p, today) === "open";
+
+export const periodStatusLabel = (status: string) => PERIOD_STATUS[status] ?? status;
+export const periodStateLabel = (
+  p: Pick<PeriodWindow, "status" | "starts_on" | "ends_on">,
+  today = todayISO(),
+) => periodStatusLabel(periodState(p, today));
+
+/**
+ * The other published period whose dates collide with `candidate` (null when
+ * none). Two published periods may never overlap, otherwise two campaigns could
+ * accept applications on the same day.
+ */
+export function findOverlappingPeriod<T extends PeriodWindow>(
+  periods: T[],
+  candidate: PeriodWindow,
+  today = todayISO(),
+): T | null {
+  if (!isPublishedPeriod(candidate.status) || candidate.ends_on < today) return null;
+  return (
+    periods.find(
+      (p) =>
+        p.id !== candidate.id &&
+        isPublishedPeriod(p.status) &&
+        p.ends_on >= today &&
+        p.starts_on <= candidate.ends_on &&
+        candidate.starts_on <= p.ends_on,
+    ) ?? null
+  );
+}
+
+export type PublicRecruitmentState =
+  | { kind: "none" }
+  | { kind: "upcoming"; period: PublicPeriod; days: number }
+  | { kind: "open"; period: PublicPeriod };
+
+/**
+ * What the public recruitment area can say today: an accepting period wins,
+ * otherwise the nearest published period that starts later is announced with the
+ * whole calendar days left. Draft, paused, cancelled and finished periods are never
+ * returned, and a published future period is announced the moment it is published.
+ */
+export function publicRecruitmentState<T extends PublicPeriod>(
+  periods: T[],
+  today = todayISO(),
+): PublicRecruitmentState {
+  const published = periods.filter((p) => isPubliclyVisiblePeriod(p, today));
+  const open = published.find((p) => periodState(p, today) === "open");
+  if (open) return { kind: "open", period: open };
+  const upcoming = published
+    .filter((p) => periodState(p, today) === "scheduled")
+    .sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0];
+  if (!upcoming) return { kind: "none" };
+  return {
+    kind: "upcoming",
+    period: upcoming,
+    days: calendarDaysBetween(today, upcoming.starts_on),
+  };
+}
+
+/** Whole calendar days until a published period starts (0 once it is open). */
+export const daysUntilPeriodStart = (p: Pick<PublicPeriod, "starts_on">, today = todayISO()) =>
+  Math.max(0, calendarDaysBetween(today, p.starts_on));
+
+/** Admin-facing label: the same "Sắp mở / Đang mở / Đã kết thúc" the public reads. */
+export function periodAdminLabel(
+  p: Pick<PeriodWindow, "status" | "starts_on" | "ends_on">,
+  today = todayISO(),
+): string {
+  return periodStatusLabel(periodState(p, today));
+}
+
+/** `YYYY-MM-DD` → `DD/MM/YYYY`, parsed as UTC so a date never drifts a day. */
+export const formatRecruitDate = (d: string | null | undefined) =>
+  d
+    ? new Date(`${d}T00:00:00Z`).toLocaleDateString("vi-VN", {
+        timeZone: "UTC",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+    : "—";
 export const APP_STATUS: Record<string, string> = {
   submitted: "Đã gửi",
   reviewing: "Đang xem xét",

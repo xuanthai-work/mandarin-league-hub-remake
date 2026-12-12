@@ -4,12 +4,15 @@ import { useEffect, useRef, useState, type FormEvent, type RefObject } from "rea
 import { AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import {
+  Clock,
   Eye,
   FileText,
   Loader2,
+  PauseCircle,
   Play,
   Plus,
   Settings2,
+  Square,
   Trash2,
   Users,
   type LucideIcon,
@@ -38,10 +41,16 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   PERIOD_STATUS,
   RECRUIT_DEPTS,
-  periodStatus,
-  periodStatusLabel,
+  daysUntilPeriodStart,
+  findOverlappingPeriod,
+  isPubliclyVisiblePeriod,
+  isPublishedPeriod,
+  periodAdminLabel,
+  periodState,
   positionsFor,
+  todayISO,
 } from "@/lib/recruitment";
+import { RecruitmentCountdownText } from "@/components/recruitment/RecruitmentCountdownText";
 import { can, NO_PERMISSIONS } from "@/lib/permission-catalog";
 import { useAdminAccess } from "./admin";
 
@@ -54,6 +63,7 @@ const DAY_MS = 86_400_000;
 
 const PERIOD_STATUS_TONE: Record<string, StatusTone> = {
   draft: "neutral",
+  scheduled: "info",
   open: "success",
   paused: "gold",
   ended: "neutral",
@@ -62,6 +72,7 @@ const PERIOD_STATUS_TONE: Record<string, StatusTone> = {
 
 const STATUS_DOT: Record<string, string> = {
   draft: "bg-muted-foreground/50",
+  scheduled: "bg-primary",
   open: "bg-success",
   paused: "bg-gold",
   ended: "bg-muted-foreground/50",
@@ -91,7 +102,6 @@ function useAutoGrow(ref: RefObject<HTMLTextAreaElement | null>, value: string) 
   }, [ref, value]);
 }
 
-const todayISO = () => new Date().toISOString().slice(0, 10);
 /** Dates come from Postgres as `YYYY-MM-DD`; parse as UTC so the label never drifts a day. */
 const dateMs = (d: string) => Date.parse(`${d}T00:00:00Z`);
 const fmtDate = (d: string | null) =>
@@ -148,12 +158,19 @@ type Question = {
 
 async function load() {
   const today = todayISO();
-  // Auto-close expired open periods.
+  // Auto-close expired published periods (the effective state also does this for readers).
   await supabase
     .from("recruitment_periods")
     .update({ status: "ended" })
-    .eq("status", "open")
+    .in("status", ["open", "scheduled"])
     .lt("ends_on", today);
+  // A "Công khai vào ngày bắt đầu" launch becomes public on its start date; store
+  // that so the admin labels always match what the public page shows.
+  await supabase
+    .from("recruitment_periods")
+    .update({ status: "open" })
+    .eq("status", "scheduled")
+    .lte("starts_on", today);
   const [p, pos, t, q] = await Promise.all([
     supabase.from("recruitment_periods").select("*").order("created_at", { ascending: false }),
     supabase.from("recruitment_positions").select("*"),
@@ -211,6 +228,7 @@ function RecruitmentAdmin() {
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["admin-recruitment"] });
     qc.invalidateQueries({ queryKey: ["open-recruitment"] });
+    qc.invalidateQueries({ queryKey: ["public-recruitment"] });
   };
   const [tab, setTab] = useState<"periods" | "questions">("periods");
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -303,7 +321,11 @@ function RecruitmentAdmin() {
 
       <AnimatePresence>
         {creating && canCreate && (
-          <CreatePeriodDrawer refresh={refresh} onClose={() => setCreating(false)} />
+          <CreatePeriodDrawer
+            refresh={refresh}
+            onClose={() => setCreating(false)}
+            periods={data?.periods ?? []}
+          />
         )}
       </AnimatePresence>
 
@@ -312,6 +334,7 @@ function RecruitmentAdmin() {
           <PeriodDrawer
             key={drawerPeriod.id}
             period={drawerPeriod}
+            periods={data?.periods ?? []}
             positions={data?.positions ?? []}
             run={run}
             canEdit={canEdit}
@@ -342,36 +365,64 @@ function Periods({
   onCreate: () => void;
   onConfigure: (id: string) => void;
 }) {
-  const activePeriod = data.periods.find((p) => p.status === "open");
-  const previous = data.periods.filter((p) => p.status !== "open");
+  const publishedPeriods = data.periods
+    .filter((p) => isPublishedPeriod(p.status) && periodState(p) !== "ended")
+    .sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  const activePeriod = publishedPeriods.find((p) => periodState(p) === "open") ?? null;
+  const futurePeriods = publishedPeriods.filter((p) => periodState(p) === "scheduled");
+  const futureIds = new Set(futurePeriods.map((p) => p.id));
+  const previous = data.periods.filter((p) => p.id !== activePeriod?.id && !futureIds.has(p.id));
   const enabledOf = (id: string) =>
     data.positions.filter((x) => x.period_id === id && x.enabled).length;
   /** Ended/cancelled campaigns are archived: they can be configured or deleted, but never reopened. */
-  const canReopen = (p: Period) => !["ended", "cancelled"].includes(periodStatus(p.status));
+  const canPublish = (p: Period) => !["ended", "cancelled"].includes(periodState(p));
 
-  const openPeriod = (p: Period) => {
+  const publishPeriod = (p: Period) => {
     if (!canEdit) return;
-    if (!canReopen(p)) {
-      toast.error("Đợt tuyển đã kết thúc hoặc đã hủy nên không thể mở lại.");
+    const today = todayISO();
+    if (!canPublish(p)) {
+      toast.error("Đợt tuyển đã kết thúc hoặc đã hủy nên không thể công bố lại.");
       return;
     }
-    if (activePeriod) {
-      toast.error(`Đợt "${activePeriod.name}" đang mở. Hãy đóng đợt đó trước khi mở đợt mới.`);
+    if (p.ends_on < today) {
+      toast.error("Đợt tuyển đã hết hạn. Hãy lùi ngày kết thúc trước khi công bố.");
       return;
     }
-    if (p.starts_on > todayISO()) {
+    if (enabledOf(p.id) === 0) {
+      toast.error("Đợt tuyển cần ít nhất một ban & vị trí đang bật trước khi công bố.");
+      return;
+    }
+    // A future launch stays scheduled while it is public; an immediate launch is open.
+    const publishStatus = p.starts_on > today ? "scheduled" : "open";
+    const clash = findOverlappingPeriod(data.periods, { ...p, status: publishStatus }, today);
+    if (clash) {
       toast.error(
-        `Đợt tuyển bắt đầu ${fmtDate(p.starts_on)} — chưa thể mở nhận đơn trước ngày bắt đầu.`,
+        `Khoảng ngày trùng với đợt "${clash.name}" (${fmtDate(clash.starts_on)} → ${fmtDate(clash.ends_on)}). Hãy đổi ngày trước khi công bố.`,
       );
       return;
     }
-    if (p.ends_on < todayISO()) {
-      toast.error("Đợt tuyển đã hết hạn. Hãy lùi ngày kết thúc trước khi mở đợt.");
-      return;
-    }
+    // Close stale published periods so an old row cannot block this publication.
+    void supabase
+      .from("recruitment_periods")
+      .update({ status: "ended" })
+      .in("status", ["open", "scheduled"])
+      .lt("ends_on", today)
+      .then(() =>
+        run(
+          supabase.from("recruitment_periods").update({ status: publishStatus }).eq("id", p.id),
+          publishStatus === "scheduled"
+            ? "Đã công bố đợt tuyển; đợt hiện là Sắp mở"
+            : "Đã công bố đợt tuyển",
+        ),
+      );
+  };
+
+  /** Takes a published period off /join without archiving it. */
+  const unpublishPeriod = (p: Period) => {
+    if (!canEdit) return;
     run(
-      supabase.from("recruitment_periods").update({ status: "open" }).eq("id", p.id),
-      "Đã mở đợt tuyển",
+      supabase.from("recruitment_periods").update({ status: "paused" }).eq("id", p.id),
+      "Đã tạm đóng đợt tuyển",
     );
   };
 
@@ -413,6 +464,7 @@ function Periods({
       {activePeriod ? (
         <ActiveCampaignHero
           period={activePeriod}
+          periods={data.periods}
           enabledPositions={enabledOf(activePeriod.id)}
           appCount={data.appCountByPeriod[activePeriod.id] ?? 0}
           run={run}
@@ -422,33 +474,29 @@ function Periods({
         />
       ) : (
         <div className="rounded-2xl border border-dashed border-border bg-secondary/30 p-6">
-          <p className="font-semibold text-primary-deep">Không có đợt tuyển nào đang mở</p>
+          <p className="font-semibold text-primary-deep">Chưa có đợt tuyển nào được công bố</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Biểu mẫu công khai chỉ nhận hồ sơ khi có một đợt ở trạng thái “Đang mở”. Hãy mở một đợt
-            bên dưới để bắt đầu nhận đơn.
+            Biểu mẫu công khai chỉ nhận hồ sơ khi một đợt đang trong thời gian nhận đơn. Hãy công bố
+            một đợt bên dưới — đợt có ngày bắt đầu ở tương lai sẽ hiện “Sắp mở” trên trang /join và
+            tự mở đúng ngày.
           </p>
         </div>
       )}
 
-      <section>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Các đợt tuyển khác
-          </h2>
-          <span className="text-xs text-muted-foreground">{previous.length} đợt</span>
-        </div>
-
-        {previous.length === 0 ? (
-          <EmptyState title="Chưa có đợt tuyển nào khác." />
-        ) : (
+      {futurePeriods.length > 0 && (
+        <section>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-primary">Sắp mở</h2>
+            <span className="text-xs text-muted-foreground">{futurePeriods.length} đợt</span>
+          </div>
           <AdminTable columns={PERIOD_COLS} minWidth="min-w-[860px]">
-            {previous.map((p) => (
-              <AdminTableRow key={p.id}>
+            {futurePeriods.map((p) => (
+              <AdminTableRow key={p.id} onOpen={() => onConfigure(p.id)}>
                 <td className="px-4 py-3">
                   <div className="font-semibold text-foreground">{p.name}</div>
                   {p.description && (
                     <div
-                      className="mt-0.5 truncate text-xs text-muted-foreground"
+                      className="mt-0.5 line-clamp-2 whitespace-pre-line text-xs text-muted-foreground"
                       title={p.description}
                     >
                       {p.description}
@@ -469,24 +517,131 @@ function Periods({
                   <span className="text-muted-foreground"> hồ sơ</span>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3">
-                  <StatusPill tone={PERIOD_STATUS_TONE[periodStatus(p.status)] ?? "neutral"}>
-                    {periodStatusLabel(p.status)}
+                  <StatusPill tone="info">Sắp mở</StatusPill>
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+                    {canEdit && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="admin-sm"
+                        onClick={() => unpublishPeriod(p)}
+                        title="Tạm đóng đợt tuyển này"
+                        className="text-primary hover:text-primary [&_svg]:size-3.5"
+                      >
+                        <PauseCircle aria-hidden />
+                        Tạm đóng
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="admin-sm"
+                      onClick={() => onConfigure(p.id)}
+                      title={
+                        canEdit
+                          ? "Cấu hình thông tin, ban & vị trí tuyển"
+                          : "Xem thông tin, ban & vị trí tuyển"
+                      }
+                      className="[&_svg]:size-3.5"
+                    >
+                      {canEdit ? <Settings2 aria-hidden /> : <Eye aria-hidden />}
+                      {canEdit ? "Cấu hình" : "Xem"}
+                    </Button>
+                    {canEdit && (
+                      <Button
+                        type="button"
+                        variant="destructive-outline"
+                        size="admin-icon"
+                        onClick={() => removePeriod(p)}
+                        aria-label={`Xóa đợt ${p.name}`}
+                        title="Xóa đợt tuyển"
+                        className="[&_svg]:size-3.5"
+                      >
+                        <Trash2 aria-hidden />
+                      </Button>
+                    )}
+                  </div>
+                </td>
+              </AdminTableRow>
+            ))}
+          </AdminTable>
+        </section>
+      )}
+
+      <section>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Các đợt tuyển khác
+          </h2>
+          <span className="text-xs text-muted-foreground">{previous.length} đợt</span>
+        </div>
+
+        {previous.length === 0 ? (
+          <EmptyState title="Chưa có đợt tuyển nào khác." />
+        ) : (
+          <AdminTable columns={PERIOD_COLS} minWidth="min-w-[860px]">
+            {previous.map((p) => (
+              <AdminTableRow key={p.id} onOpen={() => onConfigure(p.id)}>
+                <td className="px-4 py-3">
+                  <div className="font-semibold text-foreground">{p.name}</div>
+                  {p.description && (
+                    <div
+                      className="mt-0.5 line-clamp-2 whitespace-pre-line text-xs text-muted-foreground"
+                      title={p.description}
+                    >
+                      {p.description}
+                    </div>
+                  )}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
+                  {fmtDate(p.starts_on)} → {fmtDate(p.ends_on)}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs">
+                  <span className="font-mono font-semibold text-foreground">{enabledOf(p.id)}</span>
+                  <span className="text-muted-foreground"> vị trí mở</span>
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs">
+                  <span className="font-mono font-semibold text-foreground">
+                    {data.appCountByPeriod[p.id] ?? 0}
+                  </span>
+                  <span className="text-muted-foreground"> hồ sơ</span>
+                </td>
+                <td className="whitespace-nowrap px-4 py-3">
+                  <StatusPill tone={PERIOD_STATUS_TONE[periodState(p)] ?? "neutral"}>
+                    {periodAdminLabel(p)}
                   </StatusPill>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-                    {canReopen(p) && (
+                    {canPublish(p) && (
                       <>
                         {canEdit && (
                           <Button
                             type="button"
                             variant="outline"
                             size="admin-sm"
-                            onClick={() => openPeriod(p)}
-                            title="Chuyển đợt sang trạng thái Đang mở"
+                            onClick={() =>
+                              isPubliclyVisiblePeriod(p, todayISO())
+                                ? unpublishPeriod(p)
+                                : publishPeriod(p)
+                            }
+                            title={
+                              isPubliclyVisiblePeriod(p, todayISO())
+                                ? "Tạm đóng đợt tuyển này"
+                                : p.starts_on > todayISO()
+                                  ? "Công khai ngay — đợt sẽ hiện “Sắp mở” trên /join"
+                                  : "Công bố và mở nhận hồ sơ"
+                            }
                             className="text-primary hover:text-primary [&_svg]:size-3.5"
                           >
-                            <Play aria-hidden /> Mở đợt
+                            {isPubliclyVisiblePeriod(p, todayISO()) ? (
+                              <PauseCircle aria-hidden />
+                            ) : (
+                              <Play aria-hidden />
+                            )}
+                            {isPubliclyVisiblePeriod(p, todayISO()) ? "Tạm đóng" : "Công bố"}
                           </Button>
                         )}
                         <Button
@@ -532,6 +687,7 @@ function Periods({
 
 function ActiveCampaignHero({
   period,
+  periods,
   enabledPositions,
   appCount,
   run,
@@ -540,6 +696,7 @@ function ActiveCampaignHero({
   onConfigure,
 }: {
   period: Period;
+  periods: Period[];
   enabledPositions: number;
   appCount: number;
   run: Run;
@@ -554,12 +711,12 @@ function ActiveCampaignHero({
   const elapsedDays = Math.min(totalDays, Math.max(0, Math.round((nowMs - startMs) / DAY_MS)));
   const percent = Math.min(100, Math.max(0, Math.round((elapsedDays / totalDays) * 100)));
   const remainingDays = Math.max(0, Math.round((endMs - nowMs) / DAY_MS));
-  const status = periodStatus(period.status);
+  const state = periodState(period);
 
   /** Archiving is irreversible (ended/cancelled periods can never reopen), so ask first. */
   const changeStatus = async (next: string) => {
     if (!canEdit) return;
-    if (next === status) return;
+    if (next === period.status) return;
     if (next === "ended" || next === "cancelled") {
       const ok = await confirm({
         title: next === "ended" ? "Kết thúc đợt tuyển?" : "Hủy đợt tuyển?",
@@ -572,9 +729,48 @@ function ActiveCampaignHero({
       });
       if (!ok) return;
     }
-    run(
-      supabase.from("recruitment_periods").update({ status: next }).eq("id", period.id),
-      "Đã cập nhật trạng thái đợt tuyển.",
+    // "Công khai ngay" makes the period public now; "Công khai vào ngày bắt đầu"
+    // hides it until its start date, when it becomes public by itself. Dates are
+    // never rewritten.
+    const resolved = next;
+    if (resolved === "open" || resolved === "scheduled") {
+      if (enabledPositions === 0)
+        return void toast.error(
+          "Đợt tuyển cần ít nhất một ban & vị trí đang bật trước khi công bố.",
+        );
+      if (period.ends_on < todayISO())
+        return void toast.error("Đợt tuyển đã qua ngày kết thúc nên không thể công bố.");
+      if (resolved === "scheduled" && period.starts_on <= todayISO())
+        return void toast.error(
+          "Công khai vào ngày bắt đầu cần ngày bắt đầu sau hôm nay. Hãy chọn “Công khai ngay” nếu muốn hiện ngay.",
+        );
+      const clash = findOverlappingPeriod(periods, { ...period, status: resolved });
+      if (clash)
+        return void toast.error(
+          `Khoảng ngày trùng với đợt "${clash.name}". Hãy đổi ngày trước khi công bố.`,
+        );
+    }
+    await run(
+      supabase.from("recruitment_periods").update({ status: resolved }).eq("id", period.id),
+      resolved === "scheduled"
+        ? `Đã hẹn công khai từ ${fmtDate(period.starts_on)}`
+        : "Đã cập nhật trạng thái đợt tuyển.",
+    );
+  };
+
+  /** Permanent closure: ends accepting now, keeps the configured end date for the archive. */
+  const endEarly = async () => {
+    if (!canEdit || state !== "open") return;
+    const ok = await confirm({
+      title: "Kết thúc sớm đợt tuyển?",
+      description: `"${period.name}" sẽ ngừng nhận hồ sơ ngay lập tức. Thao tác này không thể hoàn tác — đợt đã kết thúc không thể mở lại. Ngày kết thúc đã cấu hình (${fmtDate(period.ends_on)}) được giữ nguyên để lưu trữ.`,
+      confirmLabel: "Kết thúc sớm",
+      destructive: true,
+    });
+    if (!ok) return;
+    await run(
+      supabase.from("recruitment_periods").update({ status: "ended" }).eq("id", period.id),
+      "Đã kết thúc sớm đợt tuyển",
     );
   };
 
@@ -583,7 +779,11 @@ function ActiveCampaignHero({
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/70 to-transparent" />
 
       <div className="flex items-center justify-between gap-2 border-b border-border/60 py-1.5 pl-6 pr-4">
-        <Select value={status} onValueChange={(v) => void changeStatus(v)} disabled={!canEdit}>
+        <Select
+          value={period.status}
+          onValueChange={(v) => void changeStatus(v)}
+          disabled={!canEdit}
+        >
           <SelectTrigger
             aria-label="Đổi trạng thái đợt tuyển"
             className="-ml-1 h-9 w-auto gap-1.5 rounded-lg border-0 bg-transparent px-2 text-[13px] font-semibold text-foreground shadow-none hover:bg-accent focus:ring-0 data-[state=open]:bg-accent [@media(pointer:coarse)]:h-11"
@@ -591,73 +791,111 @@ function ActiveCampaignHero({
             <SelectValue>
               <span className="flex items-center gap-1.5">
                 <span
-                  className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[status] ?? "bg-muted-foreground/50"}`}
+                  className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[state] ?? "bg-muted-foreground/50"}`}
                 />
-                {periodStatusLabel(period.status)}
+                {periodAdminLabel(period)}
               </span>
             </SelectValue>
           </SelectTrigger>
           <SelectContent className="rounded-xl">
             {Object.entries(PERIOD_STATUS)
-              .filter(([k]) => k !== "draft")
+              .filter(([k]) => !["draft", "ended"].includes(k))
               .map(([k, v]) => (
                 <SelectItem key={k} value={k} className="text-xs">
                   <span className="flex items-center gap-2">
                     <span
                       className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT[k] ?? "bg-muted-foreground/50"}`}
                     />
-                    {v}
+                    {k === "scheduled"
+                      ? "Công khai vào ngày bắt đầu"
+                      : k === "open"
+                        ? "Công khai ngay"
+                        : k === "paused"
+                          ? "Tạm đóng — có thể công bố lại"
+                          : v}
                   </span>
                 </SelectItem>
               ))}
           </SelectContent>
         </Select>
 
-        <Button
-          type="button"
-          size="admin"
-          onClick={onConfigure}
-          aria-label={canEdit ? "Cấu hình đợt tuyển" : "Xem đợt tuyển"}
-          title={
-            canEdit
-              ? "Sửa thông tin, bật/tắt ban & vị trí tuyển"
-              : "Xem thông tin, ban & vị trí tuyển"
-          }
-          className="shrink-0 [@media(pointer:coarse)]:h-11"
-        >
-          {canEdit ? <Settings2 aria-hidden /> : <Eye aria-hidden />}
-          <span className="hidden @min-[560px]:inline">{canEdit ? "Cấu hình" : "Xem"}</span>
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          {state === "scheduled" ? (
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary"
+              title={
+                period.status === "scheduled"
+                  ? `Tự công khai và nhận hồ sơ từ ${fmtDate(period.starts_on)}`
+                  : `Tự mở nhận hồ sơ từ ${fmtDate(period.starts_on)}`
+              }
+            >
+              <Clock aria-hidden className="h-3.5 w-3.5" />
+              <RecruitmentCountdownText days={daysUntilPeriodStart(period)} />
+            </span>
+          ) : canEdit && state === "open" ? (
+            <Button
+              type="button"
+              variant="destructive-outline"
+              size="admin"
+              onClick={() => void endEarly()}
+              aria-label="Kết thúc sớm đợt tuyển"
+              title="Đóng vĩnh viễn đợt tuyển này ngay bây giờ"
+              className="[@media(pointer:coarse)]:h-11"
+            >
+              <Square aria-hidden />
+              <span className="hidden @min-[560px]:inline">Kết thúc sớm</span>
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            size="admin"
+            onClick={onConfigure}
+            aria-label={canEdit ? "Cấu hình đợt tuyển" : "Xem đợt tuyển"}
+            title={
+              canEdit
+                ? "Sửa thông tin, bật/tắt ban & vị trí tuyển"
+                : "Xem thông tin, ban & vị trí tuyển"
+            }
+            className="shrink-0 [@media(pointer:coarse)]:h-11"
+          >
+            {canEdit ? <Settings2 aria-hidden /> : <Eye aria-hidden />}
+            <span className="hidden @min-[560px]:inline">{canEdit ? "Cấu hình" : "Xem"}</span>
+          </Button>
+        </div>
       </div>
 
       <div className="space-y-6 px-6 pt-4 pb-6 @min-[880px]:px-7 @min-[880px]:pt-5 @min-[880px]:pb-6">
-        {/* Tier 1 — identity, progress and actions */}
-        <div className="flex flex-col gap-4 @min-[880px]:flex-row @min-[880px]:items-end @min-[880px]:justify-between">
-          <div className="min-w-0 flex-1 space-y-3">
-            <div>
-              <h2 className="text-2xl font-bold leading-tight tracking-tight text-primary-deep @min-[640px]:text-[26px] @min-[880px]:text-[30px]">
-                {period.name}
-              </h2>
-              {period.description && (
-                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{period.description}</p>
-              )}
-            </div>
-
-            <div className="w-full space-y-1.5">
-              <div className="text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">{fmtDate(period.starts_on)}</span> →{" "}
-                <span className="font-medium text-foreground">{fmtDate(period.ends_on)}</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
-                  style={{ width: `${percent}%` }}
-                />
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Đã trôi qua {percent}% thời gian nhận hồ sơ (còn {remainingDays} ngày)
+        {/* Tier 1 — identity and progress */}
+        <div className="min-w-0 space-y-3">
+          <div>
+            <h2 className="text-2xl font-bold leading-tight tracking-tight text-primary-deep @min-[640px]:text-[26px] @min-[880px]:text-[30px]">
+              {period.name}
+            </h2>
+            {period.description && (
+              <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
+                {period.description}
               </p>
+            )}
+          </div>
+
+          <div className="w-full space-y-1.5">
+            <div className="text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">{fmtDate(period.starts_on)}</span> →{" "}
+              <span className="font-medium text-foreground">{fmtDate(period.ends_on)}</span>
             </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+                style={{ width: `${percent}%` }}
+              />
+            </div>
+            <p className="text-[11px] text-muted-foreground">
+              {state === "scheduled"
+                ? period.status === "scheduled"
+                  ? `Sẽ tự công khai và nhận hồ sơ từ ${fmtDate(period.starts_on)} đến hết ${fmtDate(period.ends_on)}.`
+                  : `Đã công khai — sẽ tự mở nhận hồ sơ từ ${fmtDate(period.starts_on)} đến hết ${fmtDate(period.ends_on)}.`
+                : `Đã trôi qua ${percent}% thời gian nhận hồ sơ (còn ${remainingDays} ngày)`}
+            </p>
           </div>
         </div>
 
@@ -796,12 +1034,14 @@ function PeriodInfoFields({
 
 function PeriodDrawer({
   period,
+  periods,
   positions,
   run,
   canEdit,
   onClose,
 }: {
   period: Period;
+  periods: Period[];
   positions: Position[];
   run: Run;
   canEdit: boolean;
@@ -813,6 +1053,7 @@ function PeriodDrawer({
     description: period.description,
     starts_on: period.starts_on,
     ends_on: period.ends_on,
+    status: period.status,
   });
   const [busy, setBusy] = useState(false);
   const [discardAsk, setDiscardAsk] = useState(false);
@@ -827,7 +1068,10 @@ function PeriodDrawer({
     f.name.trim() !== period.name ||
     f.description.trim() !== period.description ||
     f.starts_on !== period.starts_on ||
-    f.ends_on !== period.ends_on;
+    f.ends_on !== period.ends_on ||
+    f.status !== period.status;
+  /** Ended/cancelled campaigns are archived: their state can never change again. */
+  const archived = ["ended", "cancelled"].includes(period.status);
 
   const requestClose = () => {
     if (dirty) setDiscardAsk(true);
@@ -859,6 +1103,33 @@ function PeriodDrawer({
     if (!f.starts_on || !f.ends_on)
       return void toast.error("Vui lòng chọn ngày bắt đầu và ngày kết thúc.");
     if (f.ends_on <= f.starts_on) return void toast.error("Ngày kết thúc phải sau ngày bắt đầu.");
+    const today = todayISO();
+    if (f.status === "scheduled" && f.starts_on <= today)
+      return void toast.error(
+        "Công khai vào ngày bắt đầu cần ngày bắt đầu sau hôm nay. Chọn “Công khai ngay” nếu muốn hiện ngay.",
+      );
+    if (isPublishedPeriod(f.status)) {
+      if (f.ends_on < today)
+        return void toast.error(
+          "Đợt đang công bố không thể có ngày kết thúc trong quá khứ. Hãy lùi ngày kết thúc hoặc dùng “Kết thúc sớm”.",
+        );
+      if (enabledCount === 0)
+        return void toast.error("Đợt đang công bố cần ít nhất một ban & vị trí đang bật.");
+      const clash = findOverlappingPeriod(
+        periods,
+        {
+          id: period.id,
+          status: f.status,
+          starts_on: f.starts_on,
+          ends_on: f.ends_on,
+        },
+        today,
+      );
+      if (clash)
+        return void toast.error(
+          `Khoảng ngày trùng với đợt "${clash.name}" (${fmtDate(clash.starts_on)} → ${fmtDate(clash.ends_on)}).`,
+        );
+    }
     setBusy(true);
     const ok = await run(
       supabase
@@ -868,6 +1139,7 @@ function PeriodDrawer({
           description: f.description.trim(),
           starts_on: f.starts_on,
           ends_on: f.ends_on,
+          status: f.status,
         })
         .eq("id", period.id),
       "Đã cập nhật thông tin đợt tuyển",
@@ -954,6 +1226,64 @@ function PeriodDrawer({
         descriptionRef={descriptionRef}
         readOnly={!canEdit}
       />
+      {!archived && (
+        <FormField
+          label="Trạng thái"
+          hint={
+            f.status === "scheduled"
+              ? "Đợt sẽ tự công khai vào ngày bắt đầu."
+              : f.status === "open"
+                ? "Đợt hiện ngay và nhận hồ sơ theo ngày đã chọn."
+                : f.status === "draft"
+                  ? "Bản nháp: đợt chưa hiển thị ở trang công khai."
+                  : "Tạm đóng: đợt ẩn khỏi trang công khai nhưng vẫn có thể công bố lại."
+          }
+        >
+          {(field) => (
+            <Select
+              value={f.status}
+              onValueChange={(v) => setF({ ...f, status: v })}
+              disabled={!canEdit}
+            >
+              <SelectTrigger {...field} className="h-9 w-full rounded-lg text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                {period.status === "draft" && (
+                  <SelectItem value="draft" className="text-xs">
+                    <span className="flex items-center gap-2">
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT["draft"]}`}
+                      />
+                      Bản nháp — chưa công bố
+                    </span>
+                  </SelectItem>
+                )}
+                <SelectItem value="open" className="text-xs">
+                  <span className="flex items-center gap-2">
+                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT["open"]}`} />
+                    Công khai ngay
+                  </span>
+                </SelectItem>
+                <SelectItem value="scheduled" className="text-xs">
+                  <span className="flex items-center gap-2">
+                    <span
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT["scheduled"]}`}
+                    />
+                    Công khai vào ngày bắt đầu
+                  </span>
+                </SelectItem>
+                <SelectItem value="paused" className="text-xs">
+                  <span className="flex items-center gap-2">
+                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT["paused"]}`} />
+                    Tạm đóng — có thể công bố lại
+                  </span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        </FormField>
+      )}
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -1032,13 +1362,21 @@ function PositionMatrix({
 
 // ---------------------------------------------------------------- create drawer
 
-function CreatePeriodDrawer({ refresh, onClose }: { refresh: () => void; onClose: () => void }) {
+function CreatePeriodDrawer({
+  refresh,
+  onClose,
+  periods,
+}: {
+  refresh: () => void;
+  onClose: () => void;
+  periods: Period[];
+}) {
   const [f, setF] = useState({
     name: "",
     description: "",
     starts_on: "",
     ends_on: "",
-    status: "draft",
+    status: "open",
   });
   /** Positions live in local state until the period row exists, then they are inserted with it. */
   const [selected, setSelected] = useState<Record<string, boolean>>({});
@@ -1079,7 +1417,34 @@ function CreatePeriodDrawer({ refresh, onClose }: { refresh: () => void; onClose
     if (!f.starts_on || !f.ends_on)
       return void toast.error("Vui lòng chọn ngày bắt đầu và ngày kết thúc.");
     if (f.ends_on <= f.starts_on) return void toast.error("Ngày kết thúc phải sau ngày bắt đầu.");
+    const today = todayISO();
+    // "Công khai luôn" publishes now; "Đặt lịch hẹn" stays hidden until its start date
+    // and becomes public by itself then.
+    const status = f.status === "scheduled" ? "scheduled" : "open";
+    if (status === "scheduled" && f.starts_on <= today)
+      return void toast.error(
+        "Đặt lịch hẹn cần ngày bắt đầu sau hôm nay. Chọn “Công khai luôn” nếu muốn hiện ngay.",
+      );
+    if (f.ends_on < today)
+      return void toast.error("Ngày kết thúc đã qua — hãy chọn ngày kết thúc trong tương lai.");
+    if (enabledCount === 0)
+      return void toast.error("Đợt tuyển cần ít nhất một ban & vị trí đang bật trước khi công bố.");
+    const clash = findOverlappingPeriod(
+      periods,
+      { id: "new", status, starts_on: f.starts_on, ends_on: f.ends_on },
+      today,
+    );
+    if (clash)
+      return void toast.error(
+        `Khoảng ngày trùng với đợt "${clash.name}" (${fmtDate(clash.starts_on)} → ${fmtDate(clash.ends_on)}). Hãy đổi ngày trước khi công bố.`,
+      );
     setBusy(true);
+    // Old published rows must not block this one.
+    await supabase
+      .from("recruitment_periods")
+      .update({ status: "ended" })
+      .in("status", ["open", "scheduled"])
+      .lt("ends_on", today);
     const { data: row, error } = await supabase
       .from("recruitment_periods")
       .insert({
@@ -1087,12 +1452,14 @@ function CreatePeriodDrawer({ refresh, onClose }: { refresh: () => void; onClose
         description: f.description.trim(),
         starts_on: f.starts_on,
         ends_on: f.ends_on,
-        status: f.status,
+        status,
       })
       .select("id")
       .single();
-    setBusy(false);
-    if (error) return void toast.error(friendlyError(error));
+    if (error) {
+      setBusy(false);
+      return void toast.error(friendlyError(error));
+    }
     const periodId = (row as { id: string } | null)?.id;
     const chosen = Object.entries(selected)
       .filter(([, on]) => on)
@@ -1110,9 +1477,19 @@ function CreatePeriodDrawer({ refresh, onClose }: { refresh: () => void; onClose
           enabled: true,
         })),
       );
-      if (posError) toast.error("Đã tạo đợt nhưng chưa lưu được vị trí: " + posError.message);
+      if (posError) {
+        // Never leave a published period without positions: keep it private.
+        await supabase.from("recruitment_periods").update({ status: "paused" }).eq("id", periodId);
+        setBusy(false);
+        return void toast.error("Chưa lưu được vị trí, đợt đã được tạm đóng: " + posError.message);
+      }
     }
-    toast.success("Đã tạo đợt tuyển mới");
+    setBusy(false);
+    toast.success(
+      status === "scheduled"
+        ? `Đã tạo đợt tuyển và đặt lịch công khai từ ${fmtDate(f.starts_on)}`
+        : "Đã tạo và công khai đợt tuyển",
+    );
     refresh();
     onClose();
   };
@@ -1161,8 +1538,14 @@ function CreatePeriodDrawer({ refresh, onClose }: { refresh: () => void; onClose
       />
 
       <FormField
-        label="Trạng thái ban đầu"
-        hint="Chỉ một đợt tuyển được ở trạng thái “Đang mở” tại một thời điểm."
+        label="Khi tạo xong"
+        hint={
+          f.status === "scheduled"
+            ? `Tự công khai vào ngày bắt đầu (${fmtDate(f.starts_on)}).`
+            : f.starts_on > todayISO()
+              ? `Công khai ngay và tự mở nhận hồ sơ từ ${fmtDate(f.starts_on)}.`
+              : "Công khai ngay và nhận hồ sơ từ hôm nay."
+        }
       >
         {(field) => (
           <Select value={f.status} onValueChange={(v) => setF({ ...f, status: v })}>
@@ -1170,16 +1553,18 @@ function CreatePeriodDrawer({ refresh, onClose }: { refresh: () => void; onClose
               <SelectValue />
             </SelectTrigger>
             <SelectContent className="rounded-xl">
-              <SelectItem value="draft" className="text-xs">
-                <span className="flex items-center gap-2">
-                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT["draft"]}`} />
-                  Nháp — chưa nhận hồ sơ
-                </span>
-              </SelectItem>
               <SelectItem value="open" className="text-xs">
                 <span className="flex items-center gap-2">
                   <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT["open"]}`} />
-                  Mở ngay — nhận hồ sơ từ hôm nay
+                  Công khai ngay
+                </span>
+              </SelectItem>
+              <SelectItem value="scheduled" className="text-xs">
+                <span className="flex items-center gap-2">
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT["scheduled"]}`}
+                  />
+                  Công khai vào ngày bắt đầu
                 </span>
               </SelectItem>
             </SelectContent>
@@ -1195,9 +1580,9 @@ function CreatePeriodDrawer({ refresh, onClose }: { refresh: () => void; onClose
           <span className="text-[11px] text-muted-foreground">{enabledCount} vị trí đang mở</span>
         </div>
         <PositionMatrix enabledOf={enabledOf} onToggle={togglePosition} />
-        {f.status === "open" && enabledCount === 0 && (
+        {enabledCount === 0 && (
           <p className="rounded-lg bg-warning-soft px-3 py-2 text-[11px] text-warning-foreground">
-            Đợt mở nhận đơn cần ít nhất một vị trí để ứng viên chọn ở biểu mẫu /join.
+            Đợt công bố cần ít nhất một vị trí để ứng viên chọn trong biểu mẫu đăng ký.
           </p>
         )}
       </section>

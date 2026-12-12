@@ -2,11 +2,17 @@ import { ArrowRight } from "lucide-react";
 import { useT, useTr } from "@/lib/i18n";
 import { appendPreview, usePreviewMode, type HomeContent } from "@/lib/site-content";
 import { CtaLink } from "@/components/site/CtaLink";
+import { RecruitmentCountdown } from "@/components/recruitment/RecruitmentCountdown";
+import { usePublicRecruitment } from "@/components/recruitment/usePublicRecruitment";
 
 export function HeroSection({ h }: { h: HomeContent }) {
   const { lang, t } = useT();
   const tr = useTr();
   const preview = usePreviewMode();
+  // Open applications change the join CTA copy; the countdown itself only shows for
+  // a published period that has not started yet.
+  const { state: recruitment } = usePublicRecruitment();
+  const applicationsOpen = recruitment.kind === "open";
 
   return (
     <section id="hero" className="grid-lines relative scroll-mt-24 overflow-hidden bg-secondary">
@@ -25,12 +31,14 @@ export function HeroSection({ h }: { h: HomeContent }) {
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
             {h.hero_lead || t("home.lead")}
           </p>
+          <RecruitmentCountdown className="mt-6" />
           <div className="mt-8 flex flex-wrap gap-3">
             <CtaLink
               href={appendPreview("/join", preview)}
               className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition hover:opacity-90"
             >
-              {t("cta.join")} <ArrowRight className="h-4 w-4" />
+              {applicationsOpen ? t("cta.applyNow") : t("cta.join")}{" "}
+              <ArrowRight className="h-4 w-4" />
             </CtaLink>
             <CtaLink
               href="#courses"

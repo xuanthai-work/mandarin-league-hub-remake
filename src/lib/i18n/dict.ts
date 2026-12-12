@@ -113,6 +113,19 @@ export const DICT = {
     en: "An online Chinese learning community for Vietnamese learners — structured HSK study, cultural exchange and growing together.",
   },
   "pref.settings": { vi: "Ngôn ngữ & giao diện", zh: "语言与主题", en: "Language & theme" },
+  "recruit.countdown.label": {
+    vi: "Đợt tuyển sắp mở",
+    zh: "招新即将开放",
+    en: "Recruitment opens soon",
+  },
+  "recruit.countdown.days": { vi: "Còn {n} ngày nữa", zh: "还有 {n} 天", en: "{n} days to go" },
+  "recruit.countdown.dayOne": { vi: "Còn 1 ngày nữa", zh: "还有 1 天", en: "1 day to go" },
+  "recruit.countdown.opensOn": {
+    vi: "Mở nhận hồ sơ từ {date}",
+    zh: "从 {date} 起接收申请",
+    en: "Applications open {date}",
+  },
+  "cta.applyNow": { vi: "Nộp hồ sơ ngay", zh: "立即提交申请", en: "Apply now" },
 } satisfies Record<string, Entry>;
 
 export type DictKey = keyof typeof DICT;
