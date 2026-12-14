@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { INTEGRATIONS, buildSystemStatus } from "./system-status";
 
-const ALL_KEYS = INTEGRATIONS.flatMap((it) => [...it.required, ...it.optional]);
+const ALL_KEYS = INTEGRATIONS.flatMap((it) => [
+  ...it.required,
+  ...it.optional,
+  ...(it.defaulted ?? []),
+]);
 
 const envWith = (keys: string[], value = "set") => Object.fromEntries(keys.map((k) => [k, value]));
 
@@ -19,20 +23,38 @@ describe("buildSystemStatus", () => {
     const status = buildSystemStatus(envWith(ALL_KEYS));
     expect(status.every((s) => s.level === "ok")).toBe(true);
     expect(status.every((s) => s.missing.length === 0)).toBe(true);
+    expect(status.every((s) => s.usingDefault.length === 0)).toBe(true);
   });
 
   it("reports partial when only an optional variable is missing", () => {
-    const status = buildSystemStatus({ RESEND_API_KEY: "re_123" });
-    const email = status.find((s) => s.id === "email");
-    expect(email?.level).toBe("partial");
-    expect(email?.missing).toEqual(["RESEND_FROM"]);
+    const status = buildSystemStatus({
+      GOOGLE_OAUTH_CLIENT_SECRET: "sec",
+      MEET_BOT_REFRESH_TOKEN: "tok",
+      MEET_SCORER_USER_ID: "uid",
+    });
+    const meet = status.find((s) => s.id === "meet_auto_attendance");
+    expect(meet?.level).toBe("partial");
+    expect(meet?.missing).toEqual(["CRON_SECRET"]);
   });
 
   it("treats whitespace-only values as missing", () => {
-    const status = buildSystemStatus({ RESEND_API_KEY: "re_123", RESEND_FROM: "   " });
+    const status = buildSystemStatus({
+      GOOGLE_OAUTH_CLIENT_SECRET: "sec",
+      MEET_BOT_REFRESH_TOKEN: "tok",
+      MEET_SCORER_USER_ID: "uid",
+      CRON_SECRET: "   ",
+    });
+    const meet = status.find((s) => s.id === "meet_auto_attendance");
+    expect(meet?.level).toBe("partial");
+    expect(meet?.missing).toEqual(["CRON_SECRET"]);
+  });
+
+  it("reports email ok with usingDefault when only RESEND_API_KEY is set", () => {
+    const status = buildSystemStatus({ RESEND_API_KEY: "re_123" });
     const email = status.find((s) => s.id === "email");
-    expect(email?.level).toBe("partial");
-    expect(email?.missing).toEqual(["RESEND_FROM"]);
+    expect(email?.level).toBe("ok");
+    expect(email?.missing).toEqual([]);
+    expect(email?.usingDefault).toEqual(["RESEND_FROM"]);
   });
 
   it("never exposes env values", () => {

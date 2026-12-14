@@ -8,6 +8,20 @@ import { getSystemStatus } from "@/lib/system-status.functions";
 import type { StatusLevel } from "@/lib/system-status";
 import { SettingsRow, SettingsSection } from "./shared";
 
+function EnvKeyList({ label, keys }: { label: string; keys: string[] }) {
+  if (keys.length === 0) return null;
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+      {label}
+      {keys.map((name) => (
+        <code key={name} className="break-all rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
+          {name}
+        </code>
+      ))}
+    </p>
+  );
+}
+
 const BADGE: Record<StatusLevel, { label: string; className: string; icon: typeof CheckCircle2 }> =
   {
     ok: {
@@ -105,19 +119,8 @@ export function SystemSection() {
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground">{it.label}</p>
                 <p className="text-xs text-muted-foreground">{it.affects}</p>
-                {it.missing.length > 0 && (
-                  <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                    Cần đặt biến:
-                    {it.missing.map((name) => (
-                      <code
-                        key={name}
-                        className="break-all rounded bg-muted px-1 py-0.5 font-mono text-[11px]"
-                      >
-                        {name}
-                      </code>
-                    ))}
-                  </p>
-                )}
+                <EnvKeyList label="Cần đặt biến:" keys={it.missing} />
+                <EnvKeyList label="Đang dùng mặc định:" keys={it.usingDefault} />
               </div>
               <div className="shrink-0">
                 <StatusBadge level={it.level}>{BADGE[it.level].label}</StatusBadge>

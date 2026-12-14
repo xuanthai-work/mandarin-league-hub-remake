@@ -6,8 +6,10 @@ export type Integration = {
   /** Tính năng hỏng khi thiếu, viết cho Admin đọc. */
   affects: string;
   required: string[];
-  /** Thiếu thì vẫn chạy nhưng dùng giá trị mặc định → "partial". */
+  /** Thiếu thì một phần tính năng không chạy → "partial". */
   optional: string[];
+  /** Thiếu vẫn chạy với giá trị mặc định, không ảnh hưởng `level`. */
+  defaulted?: string[];
 };
 
 export type IntegrationStatus = {
@@ -17,6 +19,8 @@ export type IntegrationStatus = {
   level: StatusLevel;
   /** Chỉ tên biến còn thiếu, không bao giờ chứa giá trị. */
   missing: string[];
+  /** Tên biến chưa đặt đang dùng giá trị mặc định, không bao giờ chứa giá trị. */
+  usingDefault: string[];
 };
 
 export const INTEGRATIONS: Integration[] = [
@@ -39,7 +43,8 @@ export const INTEGRATIONS: Integration[] = [
     label: "Gửi email (Resend)",
     affects: "Thư kết quả khi duyệt đơn tuyển dụng, khóa học và hoạt động.",
     required: ["RESEND_API_KEY"],
-    optional: ["RESEND_FROM"],
+    optional: [],
+    defaulted: ["RESEND_FROM"],
   },
   {
     id: "ai_internal",
@@ -89,6 +94,7 @@ export function buildSystemStatus(
       affects: it.affects,
       level,
       missing: [...missingRequired, ...missingOptional],
+      usingDefault: (it.defaulted ?? []).filter((k) => !isSet(env, k)),
     };
   });
 }
