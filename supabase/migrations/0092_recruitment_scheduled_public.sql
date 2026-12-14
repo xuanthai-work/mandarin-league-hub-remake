@@ -1,12 +1,17 @@
--- TASK-128: publishing a recruitment period makes it public immediately; its start
--- date only decides when it begins accepting applications. A published period shows
--- "Sắp mở" until its start date, accepts applications from the start date through the
--- inclusive end date, then reads "Đã kết thúc". Dates are interpreted on the Vietnam
--- calendar (UTC+7) so the database, the server and the public page agree.
+-- TASK-GE-247: recruitment periods support three publish modes:
+--   - draft: internal only, never shown on /join.
+--   - open: announced immediately on /join (shows "Sắp mở" before starts_on, accepts
+--     applications from starts_on through inclusive ends_on, then "Đã kết thúc").
+--   - scheduled: hidden until starts_on, then becomes public and accepts applications
+--     automatically without anyone opening admin.
+-- Dates are interpreted on the Vietnam calendar (UTC+7) so the database, the server
+-- and the public page agree.
 --
--- Public reads stay limited to published announcements (status open/scheduled) and the
--- enabled positions of those periods. Drafts, paused/cancelled periods, applicant rows
--- and internal configuration are never exposed.
+-- Public reads stay limited to published periods via table RLS (never a definer view).
+-- Drafts, paused/cancelled periods, future scheduled periods, applicant rows and
+-- internal configuration are never exposed.
+
+DROP VIEW IF EXISTS public.recruitment_public_periods;
 
 CREATE OR REPLACE FUNCTION public.recruitment_today()
 RETURNS date
@@ -17,10 +22,11 @@ AS $$
   SELECT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
 $$;
 
--- One predicate, reused by every public policy below: a period is announced while it
--- is published and its inclusive end date has not passed.
+-- One predicate, reused by every public policy below: `open` is public until its
+-- inclusive end date; `scheduled` is hidden until `starts_on` and public through `ends_on`.
 CREATE OR REPLACE FUNCTION public.recruitment_period_is_public(
   _status text,
+  _starts_on date,
   _ends_on date
 )
 RETURNS boolean
@@ -30,26 +36,17 @@ SET search_path = public
 AS $$
   SELECT _status IN ('open', 'scheduled')
      AND _ends_on >= public.recruitment_today()
+     AND (_status = 'open' OR _starts_on <= public.recruitment_today())
 $$;
 
--- a) Periods: name, description, dates and status are the only columns a published
---    row can carry; drafts, paused, cancelled and finished rows stay private.
+-- a) Periods: drafts, paused, cancelled, finished and future scheduled rows stay private.
 DROP POLICY IF EXISTS "Open periods public" ON public.recruitment_periods;
 DROP POLICY IF EXISTS "Public read announced periods" ON public.recruitment_periods;
 CREATE POLICY "Public read announced periods" ON public.recruitment_periods
   FOR SELECT TO anon, authenticated
-  USING (public.recruitment_period_is_public(status, ends_on));
+  USING (public.recruitment_period_is_public(status, starts_on, ends_on));
 
--- Explicit public view: even if a future migration adds private columns to
--- recruitment_periods, public consumers receive only announcement-safe fields.
-CREATE OR REPLACE VIEW public.recruitment_public_periods AS
-SELECT id, name, description, starts_on, ends_on, status
-FROM public.recruitment_periods
-WHERE public.recruitment_period_is_public(status, ends_on);
-
-GRANT SELECT ON public.recruitment_public_periods TO anon, authenticated;
-
--- b) Positions: only enabled positions of an announced period.
+-- b) Positions: only enabled positions of a publicly visible period.
 DROP POLICY IF EXISTS "Open positions public" ON public.recruitment_positions;
 DROP POLICY IF EXISTS "Public read announced positions" ON public.recruitment_positions;
 CREATE POLICY "Public read announced positions" ON public.recruitment_positions
@@ -60,12 +57,12 @@ CREATE POLICY "Public read announced positions" ON public.recruitment_positions
       SELECT 1
       FROM public.recruitment_periods p
       WHERE p.id = period_id
-        AND public.recruitment_period_is_public(p.status, p.ends_on)
+        AND public.recruitment_period_is_public(p.status, p.starts_on, p.ends_on)
     )
   );
 
--- c) Question bank: shared topics (period_id IS NULL) and topics bound to an announced
---    period only. Configuration of drafts and paused periods stays internal.
+-- c) Question bank: shared topics (period_id IS NULL) and topics bound to a publicly
+--    visible period only. Configuration of drafts and hidden periods stays internal.
 DROP POLICY IF EXISTS "Visible topics public" ON public.recruitment_topics;
 DROP POLICY IF EXISTS "Public read announced topics" ON public.recruitment_topics;
 CREATE POLICY "Public read announced topics" ON public.recruitment_topics
@@ -78,7 +75,7 @@ CREATE POLICY "Public read announced topics" ON public.recruitment_topics
         SELECT 1
         FROM public.recruitment_periods p
         WHERE p.id = period_id
-          AND public.recruitment_period_is_public(p.status, p.ends_on)
+          AND public.recruitment_period_is_public(p.status, p.starts_on, p.ends_on)
       )
     )
   );
@@ -100,11 +97,30 @@ CREATE POLICY "Public read announced questions" ON public.recruitment_questions
             SELECT 1
             FROM public.recruitment_periods p
             WHERE p.id = t.period_id
-              AND public.recruitment_period_is_public(p.status, p.ends_on)
+              AND public.recruitment_period_is_public(p.status, p.starts_on, p.ends_on)
           )
         )
     )
   );
+
+DROP FUNCTION IF EXISTS public.recruitment_period_is_public(text, date);
+
+CREATE TABLE IF NOT EXISTS public.maintenance_runs (
+  key text PRIMARY KEY,
+  ran_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.maintenance_runs ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.maintenance_runs FROM anon, authenticated;
+
+DO $$
+BEGIN
+  INSERT INTO public.maintenance_runs (key) VALUES ('recruitment-legacy-scheduled-to-draft')
+  ON CONFLICT (key) DO NOTHING;
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+  UPDATE public.recruitment_periods SET status = 'draft' WHERE status = 'scheduled';
+END $$;
 
 -- d) Two announced periods may never overlap, so at most one period can accept
 --    applications on any given day. This replaces the old single-`open` unique index,

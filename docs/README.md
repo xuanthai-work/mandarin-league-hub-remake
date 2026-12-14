@@ -331,6 +331,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-244-PUBLIC-IMAGE-STABLE-SIGNED-URLS`                          | Cache link ảnh công khai đã ký ở server để trình duyệt/CDN dùng lại ảnh                                | 2026-12-02     | **PASS** | [task-ge-244-public-image-stable-signed-urls.md](tasks/task-ge-244-public-image-stable-signed-urls.md)                                                   |
 | `TASK-GE-245-SWITCH-DOMAIN-TO-COM`                                     | Chuyển toàn bộ tên miền, 3 cổng, QR, SEO, pháp lý và email sang themandarinleague.com                  | 2026-12-07     | **PASS** | [task-ge-245-switch-domain-to-com.md](tasks/task-ge-245-switch-domain-to-com.md)                                                                         |
 | `TASK-GE-246-FORGOT-PASSWORD-SEND-FAILURE`                             | Quên mật khẩu: báo lỗi khi máy chủ hoặc mạng không gửi được email                                      | 2026-12-07     | **PASS** | [task-ge-246-forgot-password-send-failure.md](tasks/task-ge-246-forgot-password-send-failure.md)                                                         |
+| `TASK-GE-247-RECRUITMENT-SCHEDULE-HIDDEN-AND-DRAFT`                    | Đợt tuyển hẹn ngày được ẩn tới ngày mở, gỡ view hở quyền ghi                                           | 2026-12-14     | **PASS** | [task-ge-247-recruitment-schedule-hidden-and-draft.md](tasks/task-ge-247-recruitment-schedule-hidden-and-draft.md)                                       |
 
 ---
 

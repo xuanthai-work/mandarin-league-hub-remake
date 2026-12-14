@@ -191,8 +191,8 @@ describe("public visibility", () => {
     expect(isPubliclyVisiblePeriod(p("open"), "2026-12-20")).toBe(true);
   });
 
-  it("announces a scheduled launch before its start date", () => {
-    expect(isPubliclyVisiblePeriod(p("scheduled"), "2026-12-14")).toBe(true);
+  it("hides a scheduled launch before its start date and shows it from the start date", () => {
+    expect(isPubliclyVisiblePeriod(p("scheduled"), "2026-12-14")).toBe(false);
     expect(isPubliclyVisiblePeriod(p("scheduled"), "2026-12-15")).toBe(true);
     expect(isPubliclyVisiblePeriod(p("scheduled"), "2026-12-20")).toBe(true);
   });
@@ -205,9 +205,9 @@ describe("public visibility", () => {
 });
 
 describe("periodAdminLabel", () => {
-  it("distinguishes a scheduled launch from an announced one", () => {
+  it("distinguishes a hidden scheduled launch from an announced open one", () => {
     expect(periodAdminLabel(period("scheduled", "2026-12-15", "2026-12-30"), "2026-12-12")).toBe(
-      "Sắp mở",
+      "Hẹn công khai",
     );
     expect(periodAdminLabel(period("open", "2026-12-15", "2026-12-30"), "2026-12-12")).toBe(
       "Sắp mở",
@@ -250,8 +250,8 @@ describe("publicRecruitmentState", () => {
     });
   });
 
-  it("announces a scheduled launch before its start date", () => {
-    expect(publicRecruitmentState([scheduled], "2026-12-14").kind).toBe("upcoming");
+  it("hides a scheduled launch before its start date and opens it on the start date", () => {
+    expect(publicRecruitmentState([scheduled], "2026-12-14")).toEqual({ kind: "none" });
     expect(publicRecruitmentState([scheduled], "2026-12-15").kind).toBe("open");
   });
 

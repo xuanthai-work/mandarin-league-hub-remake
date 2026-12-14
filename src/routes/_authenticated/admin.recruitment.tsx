@@ -392,9 +392,7 @@ function Periods({
       toast.error("Đợt tuyển cần ít nhất một ban & vị trí đang bật trước khi công bố.");
       return;
     }
-    // A future launch stays scheduled while it is public; an immediate launch is open.
-    const publishStatus = p.starts_on > today ? "scheduled" : "open";
-    const clash = findOverlappingPeriod(data.periods, { ...p, status: publishStatus }, today);
+    const clash = findOverlappingPeriod(data.periods, { ...p, status: "open" }, today);
     if (clash) {
       toast.error(
         `Khoảng ngày trùng với đợt "${clash.name}" (${fmtDate(clash.starts_on)} → ${fmtDate(clash.ends_on)}). Hãy đổi ngày trước khi công bố.`,
@@ -409,10 +407,8 @@ function Periods({
       .lt("ends_on", today)
       .then(() =>
         run(
-          supabase.from("recruitment_periods").update({ status: publishStatus }).eq("id", p.id),
-          publishStatus === "scheduled"
-            ? "Đã công bố đợt tuyển; đợt hiện là Sắp mở"
-            : "Đã công bố đợt tuyển",
+          supabase.from("recruitment_periods").update({ status: "open" }).eq("id", p.id),
+          p.starts_on > today ? "Đã công bố đợt tuyển; đợt hiện là Sắp mở" : "Đã công bố đợt tuyển",
         ),
       );
   };
@@ -517,7 +513,7 @@ function Periods({
                   <span className="text-muted-foreground"> hồ sơ</span>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3">
-                  <StatusPill tone="info">Sắp mở</StatusPill>
+                  <StatusPill tone="info">{periodAdminLabel(p)}</StatusPill>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-2 whitespace-nowrap">
@@ -1231,9 +1227,9 @@ function PeriodDrawer({
           label="Trạng thái"
           hint={
             f.status === "scheduled"
-              ? "Đợt sẽ tự công khai vào ngày bắt đầu."
+              ? "Đợt được ẩn tới ngày bắt đầu, rồi tự công khai."
               : f.status === "open"
-                ? "Đợt hiện ngay và nhận hồ sơ theo ngày đã chọn."
+                ? "Đợt hiện ngay; nếu ngày bắt đầu ở tương lai sẽ hiện “Sắp mở”."
                 : f.status === "draft"
                   ? "Bản nháp: đợt chưa hiển thị ở trang công khai."
                   : "Tạm đóng: đợt ẩn khỏi trang công khai nhưng vẫn có thể công bố lại."
@@ -1418,12 +1414,10 @@ function CreatePeriodDrawer({
       return void toast.error("Vui lòng chọn ngày bắt đầu và ngày kết thúc.");
     if (f.ends_on <= f.starts_on) return void toast.error("Ngày kết thúc phải sau ngày bắt đầu.");
     const today = todayISO();
-    // "Công khai luôn" publishes now; "Đặt lịch hẹn" stays hidden until its start date
-    // and becomes public by itself then.
     const status = f.status === "scheduled" ? "scheduled" : "open";
     if (status === "scheduled" && f.starts_on <= today)
       return void toast.error(
-        "Đặt lịch hẹn cần ngày bắt đầu sau hôm nay. Chọn “Công khai luôn” nếu muốn hiện ngay.",
+        "Công khai vào ngày bắt đầu cần ngày bắt đầu sau hôm nay. Chọn “Công khai ngay” nếu muốn hiện ngay.",
       );
     if (f.ends_on < today)
       return void toast.error("Ngày kết thúc đã qua — hãy chọn ngày kết thúc trong tương lai.");
@@ -1541,7 +1535,7 @@ function CreatePeriodDrawer({
         label="Khi tạo xong"
         hint={
           f.status === "scheduled"
-            ? `Tự công khai vào ngày bắt đầu (${fmtDate(f.starts_on)}).`
+            ? `Ẩn tới ngày ${fmtDate(f.starts_on)}, rồi tự công khai và nhận hồ sơ.`
             : f.starts_on > todayISO()
               ? `Công khai ngay và tự mở nhận hồ sơ từ ${fmtDate(f.starts_on)}.`
               : "Công khai ngay và nhận hồ sơ từ hôm nay."

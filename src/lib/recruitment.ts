@@ -70,23 +70,26 @@ export function calendarDaysBetween(fromISO: string, toISO: string): number {
 }
 
 /**
- * A published period is announced on /join the moment it is published; its start
- * date only decides whether it is still "Sắp mở" or already accepting applications.
- * Both stored statuses mean published: `open` is written by the publish action and
- * `scheduled` is kept for rows published before this rule existed.
+ * Both `open` and `scheduled` are published statuses: `open` announces immediately
+ * (even before `starts_on`), while `scheduled` stays hidden until `starts_on` and
+ * becomes public automatically on that day.
  */
 export const isPublishedPeriod = (status: string) => status === "open" || status === "scheduled";
 
 /**
- * Whether the public may see a period today. Publishing makes a campaign visible at
- * once (even when it starts next month), so the only date that matters here is the
- * inclusive end date. Draft, paused, cancelled and ended rows stay private.
+ * Whether the public may see a period today. Matches `recruitment_period_is_public`
+ * in SQL: `open` is visible through `ends_on`, `scheduled` is hidden until `starts_on`,
+ * and draft, paused, cancelled and ended rows stay private.
  */
 export function isPubliclyVisiblePeriod(
-  p: Pick<PublicPeriod, "status" | "ends_on">,
+  p: Pick<PublicPeriod, "status" | "starts_on" | "ends_on">,
   today = todayISO(),
 ): boolean {
-  return isPublishedPeriod(p.status) && p.ends_on >= today;
+  return (
+    isPublishedPeriod(p.status) &&
+    p.ends_on >= today &&
+    (p.status === "open" || p.starts_on <= today)
+  );
 }
 
 /**
@@ -146,9 +149,9 @@ export type PublicRecruitmentState =
 
 /**
  * What the public recruitment area can say today: an accepting period wins,
- * otherwise the nearest published period that starts later is announced with the
- * whole calendar days left. Draft, paused, cancelled and finished periods are never
- * returned, and a published future period is announced the moment it is published.
+ * otherwise the nearest `open` period that starts later is announced with the
+ * whole calendar days left. Draft, paused, cancelled, finished and future
+ * `scheduled` periods are never returned.
  */
 export function publicRecruitmentState<T extends PublicPeriod>(
   periods: T[],
@@ -172,11 +175,12 @@ export function publicRecruitmentState<T extends PublicPeriod>(
 export const daysUntilPeriodStart = (p: Pick<PublicPeriod, "starts_on">, today = todayISO()) =>
   Math.max(0, calendarDaysBetween(today, p.starts_on));
 
-/** Admin-facing label: the same "Sắp mở / Đang mở / Đã kết thúc" the public reads. */
+/** Admin-facing label: distinguishes hidden future `scheduled` ("Hẹn công khai") from announced `open` ("Sắp mở"). */
 export function periodAdminLabel(
   p: Pick<PeriodWindow, "status" | "starts_on" | "ends_on">,
   today = todayISO(),
 ): string {
+  if (p.status === "scheduled" && today < p.starts_on) return "Hẹn công khai";
   return periodStatusLabel(periodState(p, today));
 }
 
