@@ -492,7 +492,12 @@ export const approveApplication = createServerFn({ method: "POST" })
       hasPerm(context, "candidates.convert", data.department),
       "Bạn không có quyền kết nạp thành viên vào Ban này.",
     );
-    await must(canAssign(context, data.position), "Chỉ được gán chức vụ thấp hơn chức vụ của bạn.");
+    // candidates.convert alone admits at the entry position; anything higher still follows rank.
+    if (data.position !== "Thành viên")
+      await must(
+        canAssign(context, data.position),
+        "Chỉ được gán chức vụ thấp hơn chức vụ của bạn.",
+      );
     const { data: app } = await db
       .from("candidate_applications")
       .select("id, full_name, email, phone")

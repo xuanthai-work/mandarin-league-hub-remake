@@ -34,7 +34,9 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { approveApplication } from "@/lib/accounts.functions";
+import { can, NO_PERMISSIONS } from "@/lib/permission-catalog";
 import { analyzeApplication } from "@/lib/recruitment.functions";
+import { useAdminAccess } from "@/routes/_authenticated/admin";
 import {
   APP_STATUS,
   RECRUIT_DEPTS,
@@ -614,6 +616,8 @@ function DecisionTab({
 
 function AdmissionBlock({ app, onApproved }: { app: CandidateApp; onApproved: () => void }) {
   const qc = useQueryClient();
+  const access = useAdminAccess();
+  const canEditMember = can(access.data?.perms ?? NO_PERMISSIONS, "members.edit");
   const approve = useServerFn(approveApplication);
   const first = choicesOf(app)[0];
   const initDept = first?.department ?? "executive";
@@ -684,7 +688,7 @@ function AdmissionBlock({ app, onApproved }: { app: CandidateApp; onApproved: ()
           <p className="text-xs text-muted-foreground">
             Ban: <b className="text-foreground">{deptName(member.department)}</b> · Chức vụ:{" "}
             <b className="text-foreground">{member.position}</b>
-            {!editing && (
+            {canEditMember && !editing && (
               <Button
                 type="button"
                 variant="link"
