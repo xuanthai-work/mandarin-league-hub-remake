@@ -39,8 +39,6 @@ export type TaskMember = {
   department: string;
   /** Storage path in the private `avatars` bucket; signed on read. */
   avatar_path?: string | null;
-  /** Current task streak, read through `getTaskPeople` (never the members table). */
-  task_streak?: number;
   is_leader?: boolean;
 };
 
@@ -112,6 +110,16 @@ export function dueBadge(task: Task): { label: string; tone: string } {
   if (!isDone && task.status !== "submitted") return fallback;
 
   if (!task.due_on) {
+    // A deadline cleared after it had already passed stays flagged as overdue.
+    if (task.overdue_extended === true) {
+      const labelDay = vnCalendarDay(
+        isDone ? (task.completed_at ?? task.submitted_at) : task.submitted_at,
+      );
+      return {
+        label: labelDay ? `${isDone ? "Xong" : "Nộp"} ${formatISO(labelDay)}` : "Quá hạn",
+        tone: "font-medium text-destructive",
+      };
+    }
     // No deadline: done keeps the plain "Hoàn thành" in grey, review keeps its old label.
     return isDone ? { label: "Hoàn thành", tone: "text-muted-foreground" } : fallback;
   }
@@ -152,7 +160,10 @@ export type ApprovalPreview = {
  * order: each on-time first-try task raises the streak, so the second approval of the same member
  * is already evaluated one step higher. Leaders earn neither base nor bonus points.
  */
-export function previewApprovals(tasks: Task[], assignee: TaskMember | undefined): ApprovalPreview {
+export function previewApprovals(
+  tasks: Task[],
+  assignee: { task_streak?: number; is_leader?: boolean } | undefined,
+): ApprovalPreview {
   const isLeader = assignee?.is_leader === true;
   let streak = assignee?.task_streak ?? 0;
   let basePoints = 0;

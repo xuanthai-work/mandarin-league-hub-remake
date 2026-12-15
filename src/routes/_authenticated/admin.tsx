@@ -95,6 +95,13 @@ function HeaderBreadcrumb({ current, title }: { current: string; title: string }
   );
 }
 
+/** Optional page slot right beside the breadcrumb (e.g. the task streak flame badge). */
+function HeaderTitleExtra() {
+  const extra = useAdminHeader()?.titleExtra;
+  if (!extra) return null;
+  return <>{extra}</>;
+}
+
 /** Renders the current page's header actions as capsules that mirror the breadcrumb capsule. */
 function HeaderActions() {
   const header = useAdminHeader();
@@ -511,6 +518,7 @@ function AdminLayout() {
 
                       {/* Breadcrumb capsule: [ home > current section (> nested crumbs) ] */}
                       <HeaderBreadcrumb current={current} title={title} />
+                      <HeaderTitleExtra />
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">

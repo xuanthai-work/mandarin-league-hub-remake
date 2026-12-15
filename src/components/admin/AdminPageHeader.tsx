@@ -8,6 +8,8 @@ interface AdminPageHeaderProps {
   description?: string;
   actions?: ReactNode;
   crumbs?: string[];
+  /** Optional node shown next to the header breadcrumb capsule, e.g. the streak badge. */
+  titleExtra?: ReactNode;
   className?: string;
 }
 
@@ -15,10 +17,11 @@ interface AdminPageHeaderProps {
  * Pages keep declaring their actions here; the component ports them to the admin top header
  * and renders nothing in the page body, so tables and filters start right under the header.
  */
-export function AdminPageHeader({ actions, crumbs }: AdminPageHeaderProps) {
+export function AdminPageHeader({ actions, crumbs, titleExtra }: AdminPageHeaderProps) {
   const header = useAdminHeader();
   const setHeaderActions = header?.setHeaderActions;
   const setCrumbs = header?.setCrumbs;
+  const setTitleExtra = header?.setTitleExtra;
   const crumbsKey = (crumbs ?? []).join("\u0000");
 
   useEffect(() => {
@@ -30,6 +33,11 @@ export function AdminPageHeader({ actions, crumbs }: AdminPageHeaderProps) {
     setCrumbs?.(crumbsKey ? crumbsKey.split("\u0000") : []);
     return () => setCrumbs?.([]);
   }, [crumbsKey, setCrumbs]);
+
+  useEffect(() => {
+    setTitleExtra?.(titleExtra ?? null);
+    return () => setTitleExtra?.(null);
+  }, [titleExtra, setTitleExtra]);
 
   return null;
 }

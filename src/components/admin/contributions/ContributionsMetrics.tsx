@@ -98,6 +98,9 @@ export function ContributionsMetrics({
   const penaltyCases = monthRows.filter((t) => t.kind === "penalty").length;
   const taskRows = monthRows.filter((t) => t.kind === "task");
   const taskPoints = taskRows.reduce((sum, t) => (t.delta > 0 ? sum + t.delta : sum), 0);
+  const streakPoints = monthRows
+    .filter((t) => t.kind === "streak")
+    .reduce((sum, t) => (t.delta > 0 ? sum + t.delta : sum), 0);
 
   const attendance = monthRows.filter((t) => t.kind === "attendance" && t.delta > 0);
   const attendedMembers = new Set(attendance.map((t) => t.member_id)).size;
@@ -149,7 +152,11 @@ export function ContributionsMetrics({
       <MetricCard
         label="Nhiệm vụ nghiệm thu"
         value={taskRows.length}
-        hint={`+${taskPoints.toLocaleString("vi-VN")} điểm từ nhiệm vụ hoàn thành`}
+        hint={
+          streakPoints > 0
+            ? `+${taskPoints.toLocaleString("vi-VN")}đ gốc · +${streakPoints.toLocaleString("vi-VN")}đ thưởng chuỗi`
+            : `+${taskPoints.toLocaleString("vi-VN")} điểm từ nhiệm vụ hoàn thành`
+        }
         icon={ClipboardCheck}
         tone="bg-gold/15 text-primary-deep"
         onClick={() => onFilterSelect?.({ period: "this", kind: "task" })}

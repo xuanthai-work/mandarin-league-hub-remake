@@ -544,6 +544,21 @@ describe("dueBadge", () => {
     expect(badge.tone).toContain("destructive");
   });
 
+  it("still marks a task late when an overdue deadline was cleared to null", () => {
+    const badge = dueBadge(
+      task({
+        ...base,
+        status: "done",
+        due_on: null,
+        overdue_extended: true,
+        submitted_at: "2026-11-10T10:00:00+07:00",
+        completed_at: "2026-11-12T10:00:00+07:00",
+      }),
+    );
+    expect(badge.label).toBe("Xong 12/11/2026");
+    expect(badge.tone).toContain("destructive");
+  });
+
   it("compares on the Vietnam calendar, so a late-night submission keeps its day", () => {
     // 23:30 on 09/11 in Vietnam (16:30Z) is still on time for a 09/11 deadline.
     const badge = dueBadge(
@@ -560,11 +575,8 @@ describe("dueBadge", () => {
 });
 
 describe("previewApprovals", () => {
-  const staff: TaskMember = {
+  const staff = {
     id: "m-staff",
-    full_name: "Lê Thị Bình",
-    member_code: "TML-MBR-003",
-    department: "comms",
     task_streak: 4,
   };
 

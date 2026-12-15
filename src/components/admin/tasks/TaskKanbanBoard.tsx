@@ -32,6 +32,8 @@ interface TaskKanbanBoardProps {
   groups: GroupedTask[];
   /** `avatar_path → signed URL` for every assignee on the board, signed in one batch. */
   avatarMap?: Map<string, string> | undefined;
+  /** Signed-in member id; streak bonus chips only render on their own cards. */
+  viewerMemberId?: string | null;
   rightsOf: (group: GroupedTask) => TaskRights;
   actionOf: (group: GroupedTask) => MyTaskAction | null;
   dropActionOf: (group: GroupedTask, targetColumn: string) => DropAction | null;
@@ -166,6 +168,7 @@ function DraggableCard({
 export function TaskKanbanBoard({
   groups,
   avatarMap,
+  viewerMemberId,
   rightsOf,
   actionOf,
   dropActionOf,
@@ -248,6 +251,9 @@ export function TaskKanbanBoard({
                             : undefined
                         }
                         inReview={column.key === "review"}
+                        isMine={
+                          !!viewerMemberId && group.rawTasks[0]?.assignee_id === viewerMemberId
+                        }
                         rights={rightsOf(group)}
                         myAction={actionOf(group)}
                         onOpen={() => onSelectGroup(group)}
@@ -277,6 +283,7 @@ export function TaskKanbanBoard({
                   : undefined
               }
               inReview={false}
+              isMine={!!viewerMemberId && activeGroup.rawTasks[0]?.assignee_id === viewerMemberId}
               rights={NO_TASK_RIGHTS}
               myAction={null}
               onOpen={() => {}}

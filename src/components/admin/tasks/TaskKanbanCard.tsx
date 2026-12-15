@@ -23,6 +23,8 @@ interface TaskKanbanCardProps {
   avatarUrl?: string | undefined;
   /** True inside the "Chờ duyệt báo cáo" column: report, evidence and the review-needed hint. */
   inReview: boolean;
+  /** Only the assignee themselves may see their own streak bonus chip. */
+  isMine?: boolean;
   rights: TaskRights;
   myAction: MyTaskAction | null;
   onOpen: () => void;
@@ -42,6 +44,7 @@ export function TaskKanbanCard({
   group,
   avatarUrl,
   inReview,
+  isMine = false,
   rights,
   myAction,
   onOpen,
@@ -58,8 +61,8 @@ export function TaskKanbanCard({
   const revisionNote = group.rawTasks.find((task) => task.review_note)?.review_note ?? "";
   const badge = dueBadge(primary);
   const needsMyReview = inReview && rights.review;
-  /** Streak snapshot only exists on approved tasks, and only when it actually paid a bonus. */
-  const streakBonus = primary.status === "done" ? (primary.streak_bonus_points ?? 0) : 0;
+  /** Streak chip is private to the assignee and appears only on approved tasks that paid a bonus. */
+  const streakBonus = isMine && primary.status === "done" ? (primary.streak_bonus_points ?? 0) : 0;
   const streakTone = streakVisualTier(primary.streak_at_completion ?? 0);
 
   const names = group.assignees.map((a) => a.full_name);

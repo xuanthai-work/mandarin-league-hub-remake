@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getMemberCardTone, TIERS, tierOf } from "./points";
+import { getMemberCardTone, POINT_KIND, TIERS, tierOf } from "./points";
+
+it("includes the streak bonus ledger label", () => {
+  expect(POINT_KIND["streak"]).toBe("Thưởng chuỗi");
+});
 
 it("tier thresholds 0/51/101/151/201/351/401", () => {
   const cases: [number, string][] = [

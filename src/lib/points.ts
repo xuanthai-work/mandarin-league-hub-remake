@@ -45,6 +45,7 @@ export const PRIORITY: Record<string, string> = { low: "Thấp", medium: "Vừa"
 
 export const POINT_KIND: Record<string, string> = {
   task: "Nhiệm vụ",
+  streak: "Thưởng chuỗi",
   attendance: "Điểm danh",
   bonus: "Thưởng",
   penalty: "Trừ điểm",

@@ -48,6 +48,7 @@ const trigger =
 
 const KIND_TONE: Record<string, StatusTone> = {
   task: "success",
+  streak: "warning",
   attendance: "info",
   bonus: "gold",
   penalty: "danger",

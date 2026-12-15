@@ -59,6 +59,8 @@ interface TaskDetailModalProps {
   rights: TaskRights;
   myAction: MyTaskAction | null;
   isMine: boolean;
+  /** The viewer's own streak from `my_task_streak()`; only shown when `isMine` is true. */
+  myStreak?: { task_streak: number; is_leader: boolean } | null;
   onClose: () => void;
   onUpdated: () => void;
   onApprove: (group: GroupedTask) => void;
@@ -74,6 +76,7 @@ export function TaskDetailModal({
   rights,
   myAction,
   isMine,
+  myStreak,
   onClose,
   onUpdated,
   onApprove,
@@ -108,7 +111,10 @@ export function TaskDetailModal({
   /** The assignee is read-only here: a task keeps its single responsible member. */
   const assigneeId = primary.assignee_id;
   const assignee = memberById.get(assigneeId);
-  const isLeader = assignee?.is_leader === true;
+  const isLeader = assignee?.is_leader === true || (isMine && myStreak?.is_leader === true);
+  const pendingBasePoints = isLeader
+    ? 0
+    : pending.reduce((sum, task) => sum + (task.points || 0), 0);
 
   /**
    * A deadline moved (or cleared) after it had already passed is frozen by the database trigger
@@ -125,25 +131,28 @@ export function TaskDetailModal({
     (due === "" || due > primary.due_on),
   );
 
-  /** Live preview of what approving (or reporting) would pay, using the values on screen. */
+  /** Live preview of what approving (or reporting) would pay, ONLY for the viewer's own task. */
   const livePreview = useMemo(() => {
+    if (!isMine) return null;
     const rows: Task[] = (pending.length > 0 ? pending : [primary]).map((task) => ({
       ...task,
       due_on: due || null,
       points,
       overdue_extended: Boolean(task.overdue_extended) || isExtendingOverdue,
     }));
-    return previewApprovals(rows, assignee);
-  }, [pending, primary, due, points, isExtendingOverdue, assignee]);
-  const liveFirst = livePreview.lines[0];
+    return previewApprovals(rows, myStreak ?? { task_streak: 0, is_leader: isLeader });
+  }, [isMine, pending, primary, due, points, isExtendingOverdue, myStreak, isLeader]);
+  const liveFirst = livePreview?.lines[0];
   const liveTier = streakVisualTier(liveFirst?.evaluation.nextStreak ?? 0);
 
-  /** Approved tasks show the snapshot the database wrote; open ones show the live preview. */
+  /** Approved tasks show the snapshot the database wrote; legacy tasks before 0093 had no streak. */
+  const hasStreakSnapshot = primary.streak_at_completion != null;
   const snapshotStreak = primary.streak_at_completion ?? 0;
   const snapshotPct = primary.streak_bonus_pct ?? 0;
   const snapshotBonus = primary.streak_bonus_points ?? 0;
   const snapshotTier = streakVisualTier(snapshotStreak);
   const doneStreakText = (() => {
+    if (!hasStreakSnapshot) return "Hoàn thành trước khi áp dụng tính năng Task Streak.";
     if (snapshotBonus > 0)
       return `Chuỗi x${snapshotStreak} (+${snapshotPct}%) · +${snapshotBonus}đ thưởng chuỗi — tổng +${(primary.points || 0) + snapshotBonus}đ.`;
     if (snapshotStreak === 0 && (primary.due_on !== null || primary.overdue_extended))
@@ -156,7 +165,7 @@ export function TaskDetailModal({
   })();
   const liveStreakText = (() => {
     const evaluation = liveFirst?.evaluation;
-    if (!evaluation) return "";
+    if (!evaluation || !livePreview) return "";
     const verb = pending.length > 0 ? "Duyệt" : "Nộp hôm nay";
     switch (evaluation.outcome) {
       case "increment":
@@ -278,11 +287,9 @@ export function TaskDetailModal({
                     className="bg-success text-success-foreground hover:bg-success/90 [&_svg]:size-3.5"
                   >
                     <Check aria-hidden />
-                    {`Duyệt hoàn thành (+${livePreview.totalPoints}đ${
-                      livePreview.bonusPoints > 0
-                        ? `, gồm +${livePreview.bonusPoints}đ chuỗi)`
-                        : ")"
-                    }`}
+                    {isLeader
+                      ? "Duyệt hoàn thành (Lãnh đạo)"
+                      : `Duyệt hoàn thành (+${pendingBasePoints}đ)`}
                   </Button>
                   <Button
                     type="button"
@@ -465,41 +472,46 @@ export function TaskDetailModal({
           <TaskPointPicker value={points} onChange={setPoints} disabled={!rights.edit} />
         </div>
 
-        <div className="space-y-1.5">
-          <span className={TASK_LABEL}>Thưởng chuỗi (Task Streak)</span>
-          {isLeader ? (
-            <p className="rounded-xl border border-border bg-secondary/30 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-              Thẻ Lãnh đạo không áp dụng điểm &amp; chuỗi.
-            </p>
-          ) : primary.status === "done" ? (
-            <p
-              className={cn(
-                "flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] leading-relaxed",
-                snapshotBonus > 0
-                  ? cn(snapshotTier.surfaceClass, snapshotTier.textClass)
-                  : "border-border bg-secondary/30 text-muted-foreground",
-              )}
-            >
-              <StreakFlame streak={snapshotStreak} size={16} className="mt-0.5" />
-              <span>{doneStreakText}</span>
-            </p>
-          ) : (
-            <p
-              className={cn(
-                "flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] leading-relaxed",
-                liveTier.surfaceClass,
-                liveTier.textClass,
-              )}
-            >
-              <StreakFlame
-                streak={liveFirst?.evaluation.nextStreak ?? 0}
-                size={16}
-                className="mt-0.5"
-              />
-              <span>{liveStreakText}</span>
-            </p>
-          )}
-        </div>
+        {isMine && (
+          <div className="space-y-1.5">
+            <span className={TASK_LABEL}>Thưởng chuỗi của bạn</span>
+            {isLeader ? (
+              <p className="rounded-xl border border-border bg-secondary/30 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                Thẻ Lãnh đạo không áp dụng điểm &amp; chuỗi.
+              </p>
+            ) : primary.status === "done" ? (
+              <p
+                className={cn(
+                  "flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] leading-relaxed",
+                  hasStreakSnapshot && snapshotBonus > 0
+                    ? cn(snapshotTier.surfaceClass, snapshotTier.textClass)
+                    : "border-border bg-secondary/30 text-muted-foreground",
+                )}
+              >
+                {hasStreakSnapshot && (
+                  <StreakFlame streak={snapshotStreak} size={16} className="mt-0.5" decorative />
+                )}
+                <span>{doneStreakText}</span>
+              </p>
+            ) : (
+              <p
+                className={cn(
+                  "flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] leading-relaxed",
+                  liveTier.surfaceClass,
+                  liveTier.textClass,
+                )}
+              >
+                <StreakFlame
+                  streak={liveFirst?.evaluation.nextStreak ?? 0}
+                  size={16}
+                  className="mt-0.5"
+                  decorative
+                />
+                <span>{liveStreakText}</span>
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="space-y-1.5">
           <span className={TASK_LABEL}>Người giao việc</span>

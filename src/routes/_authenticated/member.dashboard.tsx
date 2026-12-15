@@ -30,6 +30,8 @@ import {
   tierOf,
 } from "@/lib/points";
 import { TierBadge, TierProgress } from "@/components/TierBadge";
+import { StreakFlame, streakVisualTier } from "@/components/StreakFlame";
+import { nextStreakTier } from "@/lib/task-streak";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { AvatarCropDialog } from "@/components/portal/AvatarCropDialog";
 import { AvatarLightbox } from "@/components/portal/AvatarLightbox";
@@ -59,6 +61,8 @@ type Member = {
   position: string;
   joined_on: string;
   contribution_points: number;
+  task_streak?: number;
+  best_task_streak?: number;
   avatar_path: string | null;
   status: string;
   is_leader: boolean;
@@ -1126,6 +1130,34 @@ function MemberDashboard() {
               </div>
               <div className="mt-4">
                 <TierProgress points={effectivePoints} isLeader={isLeaderCard} />
+                {!isLeaderCard &&
+                  (() => {
+                    const myStreak = m.task_streak ?? 0;
+                    const myBest = m.best_task_streak ?? 0;
+                    const streakTier = streakVisualTier(myStreak);
+                    const nextStreak = nextStreakTier(myStreak);
+                    return (
+                      <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5">
+                        <StreakFlame streak={myStreak} size={22} decorative />
+                        <div className="min-w-0 flex-1">
+                          <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-white">
+                            <span>Chuỗi nhiệm vụ: {myStreak}</span>
+                            <span className="rounded-full border border-white/15 bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-gold">
+                              +{streakTier.pct}%
+                            </span>
+                          </p>
+                          <p className="text-xs text-white/60">
+                            {nextStreak
+                              ? `Còn ${nextStreak.remaining} nhiệm vụ đúng hạn để đạt +${nextStreak.pct}%`
+                              : "Đã đạt trần tối đa +50%"}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-xs font-semibold text-white/75">
+                          Kỷ lục: <span className="text-gold">x{myBest}</span>
+                        </span>
+                      </div>
+                    );
+                  })()}
                 <div className="mt-6">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="font-semibold text-white/90">Lịch sử điểm</h3>

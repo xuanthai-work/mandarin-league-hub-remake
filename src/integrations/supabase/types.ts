@@ -2619,8 +2619,6 @@ export type Database = {
           position: string | null;
           contribution_points: number;
           avatar_path: string | null;
-          task_streak: number;
-          best_task_streak: number;
         }[];
       };
       position_rank: { Args: { _position: string }; Returns: number };

@@ -14,7 +14,7 @@ import { TaskDetailModal } from "@/components/admin/tasks/TaskDetailModal";
 import { TaskFilterToolbar } from "@/components/admin/tasks/TaskFilterToolbar";
 import { TaskKanbanBoard } from "@/components/admin/tasks/TaskKanbanBoard";
 import { TaskReviewDialog } from "@/components/admin/tasks/TaskReviewDialog";
-import { TaskStreakBanner } from "@/components/admin/tasks/TaskStreakBanner";
+import { TaskStreakBadge } from "@/components/admin/tasks/TaskStreakBadge";
 import { TaskSubmitDialog } from "@/components/admin/tasks/TaskSubmitDialog";
 import {
   EMPTY_TASK_FILTERS,
@@ -22,7 +22,6 @@ import {
   groupRights,
   groupTasks,
   myTaskAction,
-  previewApprovals,
   submittedTasks,
   taskRights,
   type DropAction,
@@ -139,16 +138,20 @@ function TasksPage() {
     qc.invalidateQueries({ queryKey: ["admin-tasks"] });
     qc.invalidateQueries({ queryKey: ["task-members"] });
     qc.invalidateQueries({ queryKey: ["task-people"] });
-    // Approving changes the streak and the ledger, so the banner and the leaderboard follow.
+    // Approving changes the streak and the ledger, so the badge, leaderboard and ledger follow.
     qc.invalidateQueries({ queryKey: ["my-task-streak"] });
+    qc.invalidateQueries({ queryKey: ["my-account"] });
     qc.invalidateQueries({ queryKey: ["points-leaderboard"] });
+    qc.invalidateQueries({ queryKey: ["points-history"] });
+    qc.invalidateQueries({ queryKey: ["points-stats"] });
   };
 
   const all = useMemo(() => tasks.data ?? [], [tasks.data]);
   const memberList = useMemo(() => (members.data ?? []) as TaskMember[], [members.data]);
   const people = useMemo(() => {
     const map = new Map<string, TaskMember>();
-    for (const m of [...(taskPeople.data ?? []), ...memberList]) map.set(m.id, m);
+    // `taskPeople` comes second so rows resolved for active tasks keep their `is_leader` flag.
+    for (const m of [...memberList, ...(taskPeople.data ?? [])]) map.set(m.id, m);
     return [...map.values()];
   }, [taskPeople.data, memberList]);
   const memberById = useMemo(() => new Map(people.map((m) => [m.id, m])), [people]);
@@ -304,42 +307,36 @@ function TasksPage() {
   const approveGroup = async (group: GroupedTask) => {
     const targets = submittedTasks(group).filter((t) => taskRights(t, viewer).review);
     if (targets.length === 0) return;
-    // The same numbers `review_task()` will pay: base points plus the streak bonus of the
-    // streak each approval reaches, so the confirm dialog never promises the wrong total.
+    // Streaks are private to each member: reviewers confirm base points only, and the database
+    // settles any streak bonus automatically inside `review_task()`.
     const assignee = memberById.get(targets[0]!.assignee_id);
-    const preview = previewApprovals(targets, assignee);
-    const first = preview.lines[0]!;
-    const name = assignee?.full_name ?? "thành viên";
+    const isLeader = assignee?.is_leader === true;
+    const basePoints = isLeader ? 0 : targets.reduce((sum, task) => sum + (task.points || 0), 0);
+    const hasStreakEligible = !isLeader && targets.some((t) => t.due_on !== null && t.points > 0);
     const description = (() => {
-      if (preview.isLeader)
+      if (isLeader)
         return targets.length > 1
           ? `“${group.title}”: ${targets.length} báo cáo sẽ được duyệt hoàn thành (Thẻ Lãnh đạo không tích lũy điểm và chuỗi).`
           : `“${group.title}” sẽ được duyệt hoàn thành (Thẻ Lãnh đạo không tích lũy điểm và chuỗi).`;
-      if (preview.bonusPoints > 0) {
-        const last = preview.lines[preview.lines.length - 1]!.evaluation;
-        return `“${group.title}” sẽ được duyệt: +${preview.basePoints}đ gốc + ${preview.bonusPoints}đ thưởng chuỗi x${last.nextStreak} (+${last.bonusPct}%) = +${preview.totalPoints}đ.`;
-      }
-      if (targets.length === 1 && first.evaluation.outcome === "reset")
-        return `“${group.title}” sẽ được duyệt (+${preview.basePoints}đ gốc). Do quá hạn, chuỗi của ${name} sẽ đặt lại về 0.`;
-      if (targets.length === 1 && first.evaluation.outcome === "keep_revised")
-        return `“${group.title}” sẽ được duyệt (+${preview.basePoints}đ gốc). Nhiệm vụ từng làm lại nên giữ nguyên chuỗi x${first.evaluation.nextStreak}.`;
+      const streakNote = hasStreakEligible
+        ? " (nếu đạt chuẩn đúng hạn, hệ thống tự động cộng thêm thưởng chuỗi theo Quy chế)"
+        : "";
       return targets.length > 1
-        ? `“${group.title}”: ${targets.length} báo cáo sẽ được duyệt và cộng tổng ${preview.totalPoints} điểm đóng góp.`
-        : `“${group.title}” sẽ được duyệt và cộng ${preview.totalPoints} điểm đóng góp cho người thực hiện.`;
+        ? `“${group.title}”: ${targets.length} báo cáo sẽ được duyệt và cộng tổng ${basePoints} điểm gốc${streakNote}.`
+        : `“${group.title}” sẽ được duyệt và cộng ${basePoints} điểm gốc${streakNote}.`;
     })();
     const ok = await confirm({
       title: "Duyệt hoàn thành?",
       description,
-      confirmLabel: "Duyệt và cộng điểm",
+      confirmLabel: isLeader ? "Duyệt hoàn thành" : "Duyệt và cộng điểm",
     });
     if (!ok) return;
     if (await reviewTasks(targets, true)) {
-      const suffix = preview.isLeader
-        ? " (Lãnh đạo: không tích lũy điểm)"
-        : preview.bonusPoints > 0
-          ? ` (gồm +${preview.bonusPoints}đ thưởng chuỗi)`
-          : "";
-      toast.success(`Đã duyệt và cộng ${preview.totalPoints} điểm${suffix}`);
+      toast.success(
+        isLeader
+          ? "Đã duyệt hoàn thành (Lãnh đạo: không tích lũy điểm)"
+          : `Đã duyệt và cộng ${basePoints} điểm gốc`,
+      );
       void celebrate();
     }
   };
@@ -375,11 +372,31 @@ function TasksPage() {
     removeGroup(group);
   };
 
+  const myStreakCount = myStreak.data?.task_streak ?? 0;
+  const myStreakBest = myStreak.data?.best_task_streak ?? 0;
+  const myStreakIsLeader = myStreak.data?.is_leader === true;
+  const myStreakLoading = myStreak.isPending || !myStreak.data;
+  const isAdmin = access?.perms.isAdmin === true;
+
+  const streakBadge = useMemo(
+    () => (
+      <TaskStreakBadge
+        streak={myStreakCount}
+        best={myStreakBest}
+        isLeader={myStreakIsLeader}
+        loading={myStreakLoading}
+        canPreview={isAdmin}
+      />
+    ),
+    [myStreakCount, myStreakBest, myStreakIsLeader, myStreakLoading, isAdmin],
+  );
+
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 pt-3 pb-6 sm:px-6 sm:pt-4 sm:pb-8">
       {dialog}
       <AdminPageHeader
         title="Nhiệm vụ"
+        titleExtra={streakBadge}
         description={
           canViewAll
             ? "Giao việc, nghiệm thu và tự động cộng điểm khi duyệt hoàn thành. Chỉ người giao việc mới sửa, xóa hoặc duyệt được nhiệm vụ của mình."
@@ -399,13 +416,6 @@ function TasksPage() {
             </Button>
           ) : undefined
         }
-      />
-
-      <TaskStreakBanner
-        streak={myStreak.data?.task_streak ?? 0}
-        best={myStreak.data?.best_task_streak ?? 0}
-        isLeader={myStreak.data?.is_leader === true}
-        loading={myStreak.isPending || !myStreak.data}
       />
 
       <TaskFilterToolbar filters={filters} depts={depts} givers={givers} onChange={setFilters} />
@@ -441,6 +451,7 @@ function TasksPage() {
         <TaskKanbanBoard
           groups={groups}
           avatarMap={avatarMap}
+          viewerMemberId={viewer?.memberId ?? null}
           rightsOf={(g) => groupRights(g, viewer)}
           actionOf={(g) => (g.rawTasks[0] ? myTaskAction(g.rawTasks[0], viewer) : null)}
           dropActionOf={(g, col) => dropAction(g, col, viewer)}
@@ -476,6 +487,7 @@ function TasksPage() {
               selectedGroup.rawTasks[0] ? myTaskAction(selectedGroup.rawTasks[0], viewer) : null
             }
             isMine={selectedGroup.rawTasks[0]?.assignee_id === viewer?.memberId}
+            myStreak={myStreak.data ?? null}
             onClose={() => setSelectedGroup(null)}
             onUpdated={refresh}
             onApprove={approveFromModal}
