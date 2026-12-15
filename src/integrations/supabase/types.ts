@@ -1456,6 +1456,7 @@ export type Database = {
         Row: {
           application_id: string | null;
           avatar_path: string | null;
+          best_task_streak: number;
           contribution_points: number;
           created_at: string;
           department: string;
@@ -1473,10 +1474,12 @@ export type Database = {
           position: string;
           status: string;
           status_note: string;
+          task_streak: number;
         };
         Insert: {
           application_id?: string | null;
           avatar_path?: string | null;
+          best_task_streak?: number;
           contribution_points?: number;
           created_at?: string;
           department: string;
@@ -1494,10 +1497,12 @@ export type Database = {
           position: string;
           status?: string;
           status_note?: string;
+          task_streak?: number;
         };
         Update: {
           application_id?: string | null;
           avatar_path?: string | null;
+          best_task_streak?: number;
           contribution_points?: number;
           created_at?: string;
           department?: string;
@@ -1515,6 +1520,7 @@ export type Database = {
           position?: string;
           status?: string;
           status_note?: string;
+          task_streak?: number;
         };
         Relationships: [
           {
@@ -2169,12 +2175,17 @@ export type Database = {
           due_on: string | null;
           evidence_url: string;
           id: string;
+          overdue_extended: boolean;
           points: number;
           priority: string;
           report_note: string;
           review_note: string;
           reviewed_by: string | null;
+          revision_count: number;
           status: string;
+          streak_at_completion: number | null;
+          streak_bonus_pct: number;
+          streak_bonus_points: number;
           submitted_at: string | null;
           title: string;
         };
@@ -2190,12 +2201,17 @@ export type Database = {
           due_on?: string | null;
           evidence_url?: string;
           id?: string;
+          overdue_extended?: boolean;
           points?: number;
           priority?: string;
           report_note?: string;
           review_note?: string;
           reviewed_by?: string | null;
+          revision_count?: number;
           status?: string;
+          streak_at_completion?: number | null;
+          streak_bonus_pct?: number;
+          streak_bonus_points?: number;
           submitted_at?: string | null;
           title: string;
         };
@@ -2211,12 +2227,17 @@ export type Database = {
           due_on?: string | null;
           evidence_url?: string;
           id?: string;
+          overdue_extended?: boolean;
           points?: number;
           priority?: string;
           report_note?: string;
           review_note?: string;
           reviewed_by?: string | null;
+          revision_count?: number;
           status?: string;
+          streak_at_completion?: number | null;
+          streak_bonus_pct?: number;
+          streak_bonus_points?: number;
           submitted_at?: string | null;
           title?: string;
         };
@@ -2576,6 +2597,14 @@ export type Database = {
         }[];
       };
       my_permissions: { Args: never; Returns: Json };
+      my_task_streak: {
+        Args: never;
+        Returns: {
+          best_task_streak: number;
+          is_leader: boolean;
+          task_streak: number;
+        }[];
+      };
       news_reviewable_ids: { Args: never; Returns: string[] };
       outranks: { Args: { _member: string }; Returns: boolean };
       perm_on_choices: { Args: { _action: string; _choices: Json }; Returns: boolean };
@@ -2590,6 +2619,8 @@ export type Database = {
           position: string | null;
           contribution_points: number;
           avatar_path: string | null;
+          task_streak: number;
+          best_task_streak: number;
         }[];
       };
       position_rank: { Args: { _position: string }; Returns: number };

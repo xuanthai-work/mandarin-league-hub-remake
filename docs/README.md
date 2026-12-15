@@ -334,6 +334,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-247-RECRUITMENT-SCHEDULE-HIDDEN-AND-DRAFT`                    | Đợt tuyển hẹn ngày được ẩn tới ngày mở, gỡ view hở quyền ghi                                           | 2026-12-14     | **PASS** | [task-ge-247-recruitment-schedule-hidden-and-draft.md](tasks/task-ge-247-recruitment-schedule-hidden-and-draft.md)                                       |
 | `TASK-GE-248-CONVERT-ENTRY-POSITION`                                   | Kết nạp vào Thành viên chỉ cần candidates.convert                                                      | 2026-12-14     | **PASS** | [task-ge-248-convert-entry-position.md](tasks/task-ge-248-convert-entry-position.md)                                                                     |
 | `TASK-GE-249-SYSTEM-STATUS-DEFAULTED-ENV`                              | Biến có mặc định không còn báo thiếu                                                                   | 2026-12-14     | **PASS** | [task-ge-249-system-status-defaulted-env.md](tasks/task-ge-249-system-status-defaulted-env.md)                                                           |
+| `TASK-GE-250-TASK-STREAK-DB-AND-ENGINE`                                | Nền tảng DB (migration 0093) và engine TypeScript cho tính năng Task Streak (v2.0/v2.1)                | 2026-12-15     | **PASS** | [task-ge-250-task-streak-db-and-engine.md](tasks/task-ge-250-task-streak-db-and-engine.md)                                                               |
 
 ---
 

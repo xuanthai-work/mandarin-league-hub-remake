@@ -134,6 +134,8 @@ export const getAssignableMembers = createServerFn({ method: "GET" })
  * Names of the assignees of every task the caller can read. Tasks stay RLS-scoped (own tasks, or
  * whole departments with tasks.view); the admin client only resolves those assignees' names, so a
  * member without members.view still sees who is responsible and never reads anyone else's profile.
+ * `task_streak` / `is_leader` travel with the same rows so the board can preview the streak bonus
+ * (TASK-GE-251) without a second read of the members table.
  */
 export const getTaskPeople = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -145,7 +147,7 @@ export const getTaskPeople = createServerFn({ method: "GET" })
     if (ids.length === 0) return [];
     const { data: people, error: peopleError } = await supabaseAdmin
       .from("members")
-      .select("id, full_name, member_code, department, avatar_path")
+      .select("id, full_name, member_code, department, avatar_path, task_streak, is_leader")
       .in("id", ids);
     if (peopleError) throw new Error(peopleError.message);
     return people ?? [];
