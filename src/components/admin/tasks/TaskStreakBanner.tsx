@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import { m } from "motion/react";
 
 import { StreakFlame, streakVisualTier } from "@/components/StreakFlame";
 import { nextStreakTier } from "@/lib/task-streak";
@@ -27,7 +27,7 @@ export function TaskStreakBanner({ streak, best, isLeader, loading }: TaskStreak
   const next = nextStreakTier(streak);
 
   return (
-    <motion.section
+    <m.section
       initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, ease: "easeOut" }}
@@ -70,6 +70,6 @@ export function TaskStreakBanner({ streak, best, isLeader, loading }: TaskStreak
           3→+10% · 5→+20% · 7→+30% · ≥10→+50%
         </p>
       </div>
-    </motion.section>
+    </m.section>
   );
 }

@@ -31,5 +31,12 @@
 - **ESLint** (9 file tạo mới/chỉnh sửa): PASS (0 errors; 1 warning `react-refresh/only-export-components` ở `StreakFlame.tsx` — cùng loại warning đã có sẵn ở `TaskFormParts.tsx` vì file export cả helper lẫn component theo yêu cầu task).
 - **Unit Tests** (`npm test`): PASS — 74/74 test files, 710/710 tests (riêng `StreakFlame.test.tsx`: 20 tests, `shared.test.ts`: 48 tests).
 - **Production Build** (`npm run build`): PASS (client + server + Nitro).
+- **Kiểm tra thật trên trình duyệt** (Chrome headless + session admin, `/admin/tasks`): PASS — banner, 4 cột Kanban, chip thưởng chuỗi, modal chi tiết với khối Task Streak; light + dark mode; console không còn lỗi.
+
+## Sự cố & khắc phục (sau QA)
+
+- **Triệu chứng:** mở `/admin/tasks` chỉ thấy màn hình "This page didn't load".
+- **Nguyên nhân:** `admin.tsx` bọc toàn bộ khu admin trong `<LazyMotion features={domAnimation} strict>`; `TaskStreakBanner` dùng `motion.section`, mà strict mode của Motion ném lỗi khi gặp `motion.*` → error boundary của root route thay cả trang. Unit test bằng jsdom không bắt được vì không có `LazyMotion`.
+- **Khắc phục:** đổi sang `m.section` (`import { m } from "motion/react"`), giống `AdminModal`/`AdminDrawer` trong kit; ghi quy ước này vào `AGENTS.md` để lần sau không lặp lại.
 
 > **Lưu ý vận hành:** UI chỉ đọc các cột/RPC của migration `0093_task_streak_bonus.sql` (đã chạy trên dev và prod ngày 2026-12-15). Nếu một project chưa chạy `0093`, trang Nhiệm vụ vẫn chạy bình thường: `my_task_streak` lỗi → banner ẩn, các cột streak `undefined` → `?? 0` / `?? false` và không hiện chip thưởng.
