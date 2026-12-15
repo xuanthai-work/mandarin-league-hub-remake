@@ -43,14 +43,14 @@ describe("TaskStreakBadge", () => {
     expect(screen.getByText("Chuỗi hiện tại: 12 nhiệm vụ")).toBeInTheDocument();
     expect(screen.getByText("+50%")).toBeInTheDocument();
     expect(screen.getByText(/Đã đạt trần tối đa \+50%\./)).toBeInTheDocument();
-    expect(screen.queryByText(/Xem trước mốc lửa/)).not.toBeInTheDocument();
+    expect(screen.getByText("Xem trước các mốc lửa")).toBeInTheDocument();
   });
 
-  it("lets admins preview every flame milestone locally without changing real streak", () => {
-    render(<TaskStreakBadge streak={0} best={0} isLeader={false} canPreview />);
+  it("lets any member preview every flame milestone locally without changing real streak", () => {
+    render(<TaskStreakBadge streak={0} best={0} isLeader={false} />);
     fireEvent.click(screen.getByRole("button", { name: "Chuỗi hiện tại: 0 nhiệm vụ (+0%)" }));
 
-    expect(screen.getByText("Xem trước mốc lửa (chỉ Admin)")).toBeInTheDocument();
+    expect(screen.getByText("Xem trước các mốc lửa")).toBeInTheDocument();
     fireEvent.click(screen.getByTitle("Xem trước chuỗi 10 (Siêu chuỗi · +50%)"));
 
     expect(screen.getByText("Chuỗi hiện tại: 10 nhiệm vụ")).toBeInTheDocument();

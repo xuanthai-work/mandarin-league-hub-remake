@@ -38,6 +38,8 @@ import {
 import {
   deptTag,
   deptTone,
+  doneStreakCopy,
+  liveStreakCopy,
   myActionLabel,
   parseAttachments,
   previewApprovals,
@@ -148,40 +150,17 @@ export function TaskDetailModal({
   /** Approved tasks show the snapshot the database wrote; legacy tasks before 0093 had no streak. */
   const hasStreakSnapshot = primary.streak_at_completion != null;
   const snapshotStreak = primary.streak_at_completion ?? 0;
-  const snapshotPct = primary.streak_bonus_pct ?? 0;
   const snapshotBonus = primary.streak_bonus_points ?? 0;
   const snapshotTier = streakVisualTier(snapshotStreak);
-  const doneStreakText = (() => {
-    if (!hasStreakSnapshot) return "Hoàn thành trước khi áp dụng tính năng Task Streak.";
-    if (snapshotBonus > 0)
-      return `Chuỗi x${snapshotStreak} (+${snapshotPct}%) · +${snapshotBonus}đ thưởng chuỗi — tổng +${(primary.points || 0) + snapshotBonus}đ.`;
-    if (snapshotStreak === 0 && (primary.due_on !== null || primary.overdue_extended))
-      return "Không đạt thưởng chuỗi (nộp trễ hạn — chuỗi đặt lại về 0).";
-    if (primary.due_on === null) return "Nhiệm vụ không đặt hạn chót nên không tính chuỗi.";
-    if ((primary.revision_count ?? 0) > 0)
-      return `Nhiệm vụ từng làm lại nên giữ nguyên chuỗi x${snapshotStreak}, không cộng thưởng.`;
-    if ((primary.points || 0) <= 0) return "Nhiệm vụ 0 điểm nên không tính chuỗi.";
-    return `Giữ chuỗi x${snapshotStreak} — chưa tới mốc +10% (cần chuỗi x3).`;
-  })();
-  const liveStreakText = (() => {
-    const evaluation = liveFirst?.evaluation;
-    if (!evaluation || !livePreview) return "";
-    const verb = pending.length > 0 ? "Duyệt" : "Nộp hôm nay";
-    switch (evaluation.outcome) {
-      case "increment":
-        return `${verb}: chuỗi x${evaluation.nextStreak} (+${evaluation.bonusPct}%) · +${livePreview.basePoints}đ gốc + ${evaluation.bonusPoints}đ thưởng chuỗi.`;
-      case "reset":
-        return `${verb}: quá hạn → chuỗi đặt lại về 0 · vẫn nhận +${livePreview.basePoints}đ gốc.`;
-      case "keep_revised":
-        return `${verb}: nhiệm vụ từng làm lại → giữ chuỗi x${evaluation.nextStreak}, không cộng thưởng · +${livePreview.basePoints}đ gốc.`;
-      case "no_deadline":
-        return `${verb}: không đặt hạn chót → giữ chuỗi x${evaluation.nextStreak} · +${livePreview.basePoints}đ gốc.`;
-      case "zero_points":
-        return `${verb}: nhiệm vụ 0 điểm → không tính chuỗi · chỉ nhận điểm gốc.`;
-      default:
-        return "";
-    }
-  })();
+  const doneStreakText = doneStreakCopy(primary);
+  const liveStreakText =
+    liveFirst && livePreview
+      ? liveStreakCopy({
+          ...liveFirst.evaluation,
+          verb: pending.length > 0 ? "Duyệt" : "Nộp hôm nay",
+          basePoints: livePreview.basePoints,
+        })
+      : "";
 
   const save = async () => {
     if (!rights.edit) return;

@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { StreakFlame, StreakPill, streakVisualTier } from "./StreakFlame";
+import { StreakFlame, streakVisualTier } from "./StreakFlame";
 
 describe("streakVisualTier", () => {
   it.each([
@@ -69,7 +69,7 @@ describe("StreakFlame", () => {
       <div>
         <StreakFlame streak={5} />
         <StreakFlame streak={5} />
-        <StreakPill streak={5} />
+        <StreakFlame streak={5} />
       </div>,
     );
     const ids = [...container.querySelectorAll("linearGradient")].map((node) => node.id);
@@ -94,20 +94,5 @@ describe("StreakFlame", () => {
 
     const { container: hidden } = render(<StreakFlame streak={4} decorative />);
     expect(hidden.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
-  });
-});
-
-describe("StreakPill", () => {
-  it("shows the streak count and the shared tier tone", () => {
-    const { container } = render(<StreakPill streak={7} />);
-    const pill = container.firstElementChild!;
-    expect(pill.textContent).toContain("x7");
-    expect(pill.className).toContain("text-fuchsia-800");
-    expect(pill.getAttribute("title")).toContain("+30%");
-  });
-
-  it("accepts a custom label for chips that already show the count elsewhere", () => {
-    const { container } = render(<StreakPill streak={10} label="+3đ" />);
-    expect(container.firstElementChild!.textContent).toContain("+3đ");
   });
 });

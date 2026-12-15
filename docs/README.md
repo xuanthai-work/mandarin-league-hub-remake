@@ -339,6 +339,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-252-TASK-STREAK-HEADER-HOVER-BADGE`                           | Gỡ banner dài, đưa icon lửa gọn ra bên phải thanh Nhiệm vụ kèm HoverCard thông tin chuỗi               | 2026-12-15     | **PASS** | [task-ge-252-task-streak-header-hover-badge.md](tasks/task-ge-252-task-streak-header-hover-badge.md)                                                     |
 | `TASK-GE-253-TASK-STREAK-PRIVACY-AND-CONTRIBUTIONS`                    | Khóa riêng tư chuỗi cá nhân (DB/UI), sửa task cũ & hoàn thiện sổ điểm + cổng thành viên               | 2026-12-15     | **PASS** | [task-ge-253-task-streak-privacy-and-contributions.md](tasks/task-ge-253-task-streak-privacy-and-contributions.md)                                       |
 | `TASK-GE-254-PENDING-TASKS-REMINDER-POPUP`                             | Popup nhắc nhiệm vụ chưa nhận / cần làm lại khi vào cổng hoặc trang Nhiệm vụ                          | 2026-12-15     | **PASS** | [task-ge-254-pending-tasks-reminder-popup.md](tasks/task-ge-254-pending-tasks-reminder-popup.md)                                                         |
+| `TASK-GE-255-TASK-STREAK-CLEANUP`                                      | Sửa trigger quá hạn, mở xem trước mốc lửa cho mọi thành viên, dọn code Task Streak                                           | 2026-12-15     | **PASS** | [task-ge-255-task-streak-cleanup.md](tasks/task-ge-255-task-streak-cleanup.md)                                                                           |
 
 ---
 

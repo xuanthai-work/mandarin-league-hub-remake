@@ -1,13 +1,13 @@
 import { useId } from "react";
 
-import { streakBonusPct } from "@/lib/task-streak";
+import { streakBonusPct, TASK_STREAK_TIERS } from "@/lib/task-streak";
 import { cn } from "@/lib/utils";
 
 /**
  * Task-streak flame shared by every screen (tasks board, contributions, member card).
  * Six tiers that map 1-1 onto `TASK_STREAK_TIERS` (`src/lib/task-streak.ts`), so the
  * flame colour always matches the bonus the member is actually earning:
- * 0 → ash, 1–2 → spark (+0%), 3–4 → +10%, 5–6 → +20%, 7–9 → +30%, >= 10 → +50%.
+ * 0 → ash, 1–2 → spark (+0%), followed by the four bonus tiers in `TASK_STREAK_TIERS`.
  *
  * The icon is two SVG layers: a gradient "shell" and a lighter core, drawn over the
  * classic fire silhouette's inner hole. Gradient ids come from `useId()` so several
@@ -109,22 +109,19 @@ const TIER_TONE: Record<StreakTierKey, TierTone> = {
   },
 };
 
+const PCT_TO_KEY: Record<number, StreakTierKey> = {
+  [TASK_STREAK_TIERS[0].pct]: "electric",
+  [TASK_STREAK_TIERS[1].pct]: "violet",
+  [TASK_STREAK_TIERS[2].pct]: "crimson",
+  [TASK_STREAK_TIERS[3].pct]: "orange",
+};
+
 /** Streak → tier colours, label and bonus %. Negative, `NaN` or missing streaks are ash. */
 export function streakVisualTier(streak: number): StreakVisual {
   const n = Number.isFinite(streak) && streak > 0 ? Math.trunc(streak) : 0;
-  const key: StreakTierKey =
-    n >= 10
-      ? "electric"
-      : n >= 7
-        ? "violet"
-        : n >= 5
-          ? "crimson"
-          : n >= 3
-            ? "orange"
-            : n >= 1
-              ? "spark"
-              : "cold";
-  return { ...TIER_TONE[key], pct: streakBonusPct(n) };
+  const pct = streakBonusPct(n);
+  const key: StreakTierKey = PCT_TO_KEY[pct] ?? (n >= 1 ? "spark" : "cold");
+  return { ...TIER_TONE[key], pct };
 }
 
 /** Fire silhouette: outer shell with the classic inner hole. */
@@ -193,31 +190,5 @@ export function StreakFlame({
       />
       {!cold && <path d={FLAME_CORE} fill={tier.core} fillOpacity="0.92" />}
     </svg>
-  );
-}
-
-interface StreakPillProps {
-  streak: number;
-  /** Overrides the default `x{streak}` label. */
-  label?: string;
-  size?: number;
-  className?: string;
-}
-
-/** Compact pill: flame + streak text, for kanban chips and leaderboard rows. */
-export function StreakPill({ streak, label, size = 16, className }: StreakPillProps) {
-  const tier = streakVisualTier(streak);
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold",
-        tier.pillClass,
-        className,
-      )}
-      title={`Chuỗi ${streak} nhiệm vụ · ${tier.label} (+${tier.pct}%)`}
-    >
-      <StreakFlame streak={streak} size={size} decorative />
-      {label ?? `x${streak}`}
-    </span>
   );
 }

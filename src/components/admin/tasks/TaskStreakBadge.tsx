@@ -3,7 +3,7 @@ import { useState } from "react";
 import { StreakFlame, streakVisualTier } from "@/components/StreakFlame";
 import { Button } from "@/components/ui/button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { nextStreakTier } from "@/lib/task-streak";
+import { nextStreakTier, streakLadderText, TASK_STREAK_CEILING_PCT } from "@/lib/task-streak";
 import { cn } from "@/lib/utils";
 
 const PREVIEW_SAMPLES = [0, 1, 3, 5, 7, 10] as const;
@@ -17,28 +17,20 @@ interface TaskStreakBadgeProps {
   isLeader: boolean;
   /** Hides the badge until the RPC answers, so it never flashes wrong numbers. */
   loading?: boolean;
-  /** Admins may locally preview every flame tier without touching the database. */
-  canPreview?: boolean;
 }
 
 /**
  * Compact flame icon shown right next to the "Nhiệm vụ" header breadcrumb.
- * Hovering, focusing or tapping reveals the full tier progress, rules and record
- * inside a HoverCard (plus an admin-only tier preview bar, mirroring the member card).
+ * Hovering, focusing or tapping reveals the full tier progress, rules, record
+ * and local milestone preview inside a HoverCard.
  */
-export function TaskStreakBadge({
-  streak,
-  best,
-  isLeader,
-  loading,
-  canPreview = false,
-}: TaskStreakBadgeProps) {
+export function TaskStreakBadge({ streak, best, isLeader, loading }: TaskStreakBadgeProps) {
   const [open, setOpen] = useState(false);
   const [previewStreak, setPreviewStreak] = useState<number | null>(null);
 
   if (loading || isLeader) return null;
 
-  const isPreview = canPreview && previewStreak !== null;
+  const isPreview = previewStreak !== null;
   const shownStreak = isPreview ? previewStreak : streak;
   const shownBest = isPreview ? Math.max(best, previewStreak) : best;
   const tier = streakVisualTier(shownStreak);
@@ -93,7 +85,7 @@ export function TaskStreakBadge({
         <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
           {next
             ? `Còn ${next.remaining} nhiệm vụ đúng hạn để đạt +${next.pct}%.`
-            : "Đã đạt trần tối đa +50%."}{" "}
+            : `Đã đạt trần tối đa +${TASK_STREAK_CEILING_PCT}%.`}{" "}
           Nộp trễ hạn làm chuỗi về 0; nhiệm vụ bị yêu cầu làm lại giữ chuỗi nhưng không cộng thưởng.
         </p>
 
@@ -102,53 +94,51 @@ export function TaskStreakBadge({
             Kỷ lục: <span className={tier.textClass}>x{shownBest}</span>
           </span>
           <span className="text-[10px] text-muted-foreground" title="Thang thưởng chuỗi nhiệm vụ">
-            3→+10% · 5→+20% · 7→+30% · ≥10→+50%
+            {streakLadderText()}
           </span>
         </div>
 
-        {canPreview && (
-          <div className="mt-2.5 border-t border-border/60 pt-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-semibold text-muted-foreground">
-                Xem trước mốc lửa (chỉ Admin)
-              </span>
-              {isPreview && (
-                <Button
-                  type="button"
-                  variant="link"
-                  onClick={() => setPreviewStreak(null)}
-                  className="h-auto p-0 text-[10px] font-semibold"
-                >
-                  Về chuỗi thật ({streak})
-                </Button>
-              )}
-            </div>
-            <div className="mt-1.5 grid grid-cols-6 gap-1">
-              {PREVIEW_SAMPLES.map((sample) => {
-                const active = isPreview && previewStreak === sample;
-                const sampleTier = streakVisualTier(sample);
-                return (
-                  <Button
-                    key={sample}
-                    type="button"
-                    variant="outline"
-                    size="admin-sm"
-                    aria-pressed={active}
-                    onClick={() => setPreviewStreak(active ? null : sample)}
-                    title={`Xem trước chuỗi ${sample} (${sampleTier.label} · +${sampleTier.pct}%)`}
-                    className={cn(
-                      "h-7 gap-0.5 rounded-lg px-1 text-[10px] font-bold [&_svg]:size-3.5",
-                      active && "border-primary ring-1 ring-primary/40",
-                    )}
-                  >
-                    <StreakFlame streak={sample} size={14} decorative />
-                    <span>{sample}</span>
-                  </Button>
-                );
-              })}
-            </div>
+        <div className="mt-2.5 border-t border-border/60 pt-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-semibold text-muted-foreground">
+              Xem trước các mốc lửa
+            </span>
+            {isPreview && (
+              <Button
+                type="button"
+                variant="link"
+                onClick={() => setPreviewStreak(null)}
+                className="h-auto p-0 text-[10px] font-semibold"
+              >
+                Về chuỗi thật ({streak})
+              </Button>
+            )}
           </div>
-        )}
+          <div className="mt-1.5 grid grid-cols-6 gap-1">
+            {PREVIEW_SAMPLES.map((sample) => {
+              const active = isPreview && previewStreak === sample;
+              const sampleTier = streakVisualTier(sample);
+              return (
+                <Button
+                  key={sample}
+                  type="button"
+                  variant="outline"
+                  size="admin-sm"
+                  aria-pressed={active}
+                  onClick={() => setPreviewStreak(active ? null : sample)}
+                  title={`Xem trước chuỗi ${sample} (${sampleTier.label} · +${sampleTier.pct}%)`}
+                  className={cn(
+                    "h-7 gap-0.5 rounded-lg px-1 text-[10px] font-bold [&_svg]:size-3.5",
+                    active && "border-primary ring-1 ring-primary/40",
+                  )}
+                >
+                  <StreakFlame streak={sample} size={14} decorative />
+                  <span>{sample}</span>
+                </Button>
+              );
+            })}
+          </div>
+        </div>
       </HoverCardContent>
     </HoverCard>
   );

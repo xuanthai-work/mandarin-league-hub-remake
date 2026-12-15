@@ -18,6 +18,7 @@ import { TaskStreakBadge } from "@/components/admin/tasks/TaskStreakBadge";
 import { TaskSubmitDialog } from "@/components/admin/tasks/TaskSubmitDialog";
 import {
   EMPTY_TASK_FILTERS,
+  approveConfirmCopy,
   dropAction,
   groupRights,
   groupTasks,
@@ -314,30 +315,21 @@ function TasksPage() {
     const isLeader = assignee?.is_leader === true;
     const basePoints = isLeader ? 0 : targets.reduce((sum, task) => sum + (task.points || 0), 0);
     const hasStreakEligible = !isLeader && targets.some((t) => t.due_on !== null && t.points > 0);
-    const description = (() => {
-      if (isLeader)
-        return targets.length > 1
-          ? `“${group.title}”: ${targets.length} báo cáo sẽ được duyệt hoàn thành (Thẻ Lãnh đạo không tích lũy điểm và chuỗi).`
-          : `“${group.title}” sẽ được duyệt hoàn thành (Thẻ Lãnh đạo không tích lũy điểm và chuỗi).`;
-      const streakNote = hasStreakEligible
-        ? " (nếu đạt chuẩn đúng hạn, hệ thống tự động cộng thêm thưởng chuỗi theo Quy chế)"
-        : "";
-      return targets.length > 1
-        ? `“${group.title}”: ${targets.length} báo cáo sẽ được duyệt và cộng tổng ${basePoints} điểm gốc${streakNote}.`
-        : `“${group.title}” sẽ được duyệt và cộng ${basePoints} điểm gốc${streakNote}.`;
-    })();
+    const copy = approveConfirmCopy({
+      isLeader,
+      count: targets.length,
+      title: group.title,
+      basePoints,
+      hasStreakEligible,
+    });
     const ok = await confirm({
       title: "Duyệt hoàn thành?",
-      description,
-      confirmLabel: isLeader ? "Duyệt hoàn thành" : "Duyệt và cộng điểm",
+      description: copy.description,
+      confirmLabel: copy.confirmLabel,
     });
     if (!ok) return;
     if (await reviewTasks(targets, true)) {
-      toast.success(
-        isLeader
-          ? "Đã duyệt hoàn thành (Lãnh đạo: không tích lũy điểm)"
-          : `Đã duyệt và cộng ${basePoints} điểm gốc`,
-      );
+      toast.success(copy.successToast);
       void celebrate();
     }
   };
@@ -377,7 +369,6 @@ function TasksPage() {
   const myStreakBest = myStreak.data?.best_task_streak ?? 0;
   const myStreakIsLeader = myStreak.data?.is_leader === true;
   const myStreakLoading = myStreak.isPending || !myStreak.data;
-  const isAdmin = access?.perms.isAdmin === true;
 
   const streakBadge = useMemo(
     () => (
@@ -386,10 +377,9 @@ function TasksPage() {
         best={myStreakBest}
         isLeader={myStreakIsLeader}
         loading={myStreakLoading}
-        canPreview={isAdmin}
       />
     ),
-    [myStreakCount, myStreakBest, myStreakIsLeader, myStreakLoading, isAdmin],
+    [myStreakCount, myStreakBest, myStreakIsLeader, myStreakLoading],
   );
 
   return (

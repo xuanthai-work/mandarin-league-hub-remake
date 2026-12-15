@@ -26,6 +26,16 @@ export const TASK_STREAK_TIERS = [
 /** Ascending milestones, used for "còn 2 nhiệm vụ nữa tới +20%" hints. */
 const STREAK_LADDER: readonly { min: number; pct: number }[] = [...TASK_STREAK_TIERS].reverse();
 
+/** Maximum bonus percentage from a streak (top tier). */
+export const TASK_STREAK_CEILING_PCT = TASK_STREAK_TIERS[0].pct;
+
+/** Human-readable tier ladder built from `TASK_STREAK_TIERS`, e.g. "3→+10% · 5→+20% · 7→+30% · ≥10→+50%". */
+export function streakLadderText(): string {
+  return STREAK_LADDER.map(
+    (tier, i) => `${i === STREAK_LADDER.length - 1 ? "≥" : ""}${tier.min}→+${tier.pct}%`,
+  ).join(" · ");
+}
+
 export type TaskStreakOutcome =
   "increment" | "reset" | "keep_revised" | "no_deadline" | "zero_points" | "leader";
 

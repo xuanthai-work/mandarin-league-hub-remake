@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
   NO_TASK_RIGHTS,
+  approveConfirmCopy,
   buildEvidence,
   canDragTask,
   columnOf,
+  doneStreakCopy,
   dropAction,
   dueBadge,
   dueBadgeTone,
   dueLabel,
   groupTasks,
+  liveStreakCopy,
   myActionLabel,
   myTaskAction,
   previewApprovals,
@@ -838,5 +841,204 @@ describe("dropAction and canDragTask", () => {
     );
     expect(canDragTask(card!, null)).toBe(false);
     expect(dropAction(card!, "in_progress", null)).toBeNull();
+  });
+});
+
+describe("approveConfirmCopy", () => {
+  it("formats leader copy without points or streak", () => {
+    const single = approveConfirmCopy({
+      isLeader: true,
+      count: 1,
+      title: "Họp ban",
+      basePoints: 0,
+      hasStreakEligible: false,
+    });
+    expect(single.description).toContain("Thẻ Lãnh đạo không tích lũy điểm và chuỗi");
+    expect(single.confirmLabel).toBe("Duyệt hoàn thành");
+    expect(single.successToast).toContain("không tích lũy điểm");
+
+    const multi = approveConfirmCopy({
+      isLeader: true,
+      count: 2,
+      title: "Họp ban",
+      basePoints: 0,
+      hasStreakEligible: false,
+    });
+    expect(multi.description).toContain("2 báo cáo");
+  });
+
+  it("formats member copy with optional streak note", () => {
+    const withStreak = approveConfirmCopy({
+      isLeader: false,
+      count: 1,
+      title: "Thiết kế poster",
+      basePoints: 10,
+      hasStreakEligible: true,
+    });
+    expect(withStreak.description).toContain("10 điểm gốc");
+    expect(withStreak.description).toContain("thưởng chuỗi theo Quy chế");
+    expect(withStreak.confirmLabel).toBe("Duyệt và cộng điểm");
+    expect(withStreak.successToast).toBe("Đã duyệt và cộng 10 điểm gốc");
+
+    const multiNoStreak = approveConfirmCopy({
+      isLeader: false,
+      count: 3,
+      title: "Việc chung",
+      basePoints: 15,
+      hasStreakEligible: false,
+    });
+    expect(multiNoStreak.description).toContain("3 báo cáo");
+    expect(multiNoStreak.description).not.toContain("thưởng chuỗi");
+  });
+});
+
+describe("doneStreakCopy", () => {
+  it("handles legacy, bonus, late, no-deadline, revised, zero-point and pre-tier tasks", () => {
+    expect(
+      doneStreakCopy({
+        streak_at_completion: null,
+        points: 10,
+        due_on: "2026-11-10",
+      }),
+    ).toContain("trước khi áp dụng");
+
+    expect(
+      doneStreakCopy({
+        streak_at_completion: 5,
+        streak_bonus_pct: 20,
+        streak_bonus_points: 2,
+        points: 10,
+        due_on: "2026-11-10",
+      }),
+    ).toBe("Chuỗi x5 (+20%) · +2đ thưởng chuỗi — tổng +12đ.");
+
+    expect(
+      doneStreakCopy({
+        streak_at_completion: 0,
+        streak_bonus_points: 0,
+        points: 10,
+        due_on: "2026-11-10",
+      }),
+    ).toContain("nộp trễ hạn");
+
+    expect(
+      doneStreakCopy({
+        streak_at_completion: 2,
+        streak_bonus_points: 0,
+        points: 10,
+        due_on: null,
+      }),
+    ).toContain("không đặt hạn chót");
+
+    expect(
+      doneStreakCopy({
+        streak_at_completion: 2,
+        streak_bonus_points: 0,
+        points: 10,
+        due_on: "2026-11-10",
+        revision_count: 1,
+      }),
+    ).toContain("từng làm lại");
+
+    expect(
+      doneStreakCopy({
+        streak_at_completion: 2,
+        streak_bonus_points: 0,
+        points: 0,
+        due_on: "2026-11-10",
+      }),
+    ).toContain("0 điểm");
+
+    expect(
+      doneStreakCopy({
+        streak_at_completion: 2,
+        streak_bonus_points: 0,
+        points: 10,
+        due_on: "2026-11-10",
+      }),
+    ).toBe("Giữ chuỗi x2 — chưa tới mốc +10% (cần chuỗi x3).");
+  });
+});
+
+describe("liveStreakCopy", () => {
+  it("explains when streak is below the +10% threshold (bonusPct === 0)", () => {
+    expect(
+      liveStreakCopy({
+        outcome: "increment",
+        verb: "Duyệt",
+        nextStreak: 2,
+        bonusPct: 0,
+        bonusPoints: 0,
+        basePoints: 10,
+      }),
+    ).toBe("Duyệt: chuỗi x2 · +10đ gốc (cần chuỗi x3 để bắt đầu thưởng).");
+  });
+
+  it("formats bonus tier, reset, keep_revised, no_deadline, zero_points and leader", () => {
+    expect(
+      liveStreakCopy({
+        outcome: "increment",
+        verb: "Nộp hôm nay",
+        nextStreak: 5,
+        bonusPct: 20,
+        bonusPoints: 2,
+        basePoints: 10,
+      }),
+    ).toBe("Nộp hôm nay: chuỗi x5 (+20%) · +10đ gốc + 2đ thưởng chuỗi.");
+
+    expect(
+      liveStreakCopy({
+        outcome: "reset",
+        verb: "Duyệt",
+        nextStreak: 0,
+        bonusPct: 0,
+        bonusPoints: 0,
+        basePoints: 10,
+      }),
+    ).toContain("quá hạn → chuỗi đặt lại về 0");
+
+    expect(
+      liveStreakCopy({
+        outcome: "keep_revised",
+        verb: "Duyệt",
+        nextStreak: 4,
+        bonusPct: 0,
+        bonusPoints: 0,
+        basePoints: 10,
+      }),
+    ).toContain("giữ chuỗi x4");
+
+    expect(
+      liveStreakCopy({
+        outcome: "no_deadline",
+        verb: "Duyệt",
+        nextStreak: 4,
+        bonusPct: 0,
+        bonusPoints: 0,
+        basePoints: 10,
+      }),
+    ).toContain("không đặt hạn chót");
+
+    expect(
+      liveStreakCopy({
+        outcome: "zero_points",
+        verb: "Duyệt",
+        nextStreak: 4,
+        bonusPct: 0,
+        bonusPoints: 0,
+        basePoints: 0,
+      }),
+    ).toContain("0 điểm");
+
+    expect(
+      liveStreakCopy({
+        outcome: "leader",
+        verb: "Duyệt",
+        nextStreak: 0,
+        bonusPct: 0,
+        bonusPoints: 0,
+        basePoints: 0,
+      }),
+    ).toBe("");
   });
 });

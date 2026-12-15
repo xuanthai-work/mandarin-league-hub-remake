@@ -1,6 +1,11 @@
 import { PRIORITY } from "@/lib/points";
 import { deptName } from "@/lib/recruitment";
-import { evaluateTaskStreak, vnCalendarDay, type TaskStreakEvaluation } from "@/lib/task-streak";
+import {
+  evaluateTaskStreak,
+  vnCalendarDay,
+  type TaskStreakEvaluation,
+  type TaskStreakOutcome,
+} from "@/lib/task-streak";
 import { can, type MyPermissions } from "@/lib/permission-catalog";
 
 export type Task = {
@@ -187,6 +192,95 @@ export function previewApprovals(
   });
 
   return { isLeader, lines, basePoints, bonusPoints, totalPoints: basePoints + bonusPoints };
+}
+
+/** Copy for the approval confirm dialog and success toast (used by `approveGroup`). */
+export function approveConfirmCopy(input: {
+  isLeader: boolean;
+  count: number;
+  title: string;
+  basePoints: number;
+  hasStreakEligible: boolean;
+}): { description: string; confirmLabel: string; successToast: string } {
+  const { isLeader, count, title, basePoints, hasStreakEligible } = input;
+  if (isLeader) {
+    return {
+      description:
+        count > 1
+          ? `“${title}”: ${count} báo cáo sẽ được duyệt hoàn thành (Thẻ Lãnh đạo không tích lũy điểm và chuỗi).`
+          : `“${title}” sẽ được duyệt hoàn thành (Thẻ Lãnh đạo không tích lũy điểm và chuỗi).`,
+      confirmLabel: "Duyệt hoàn thành",
+      successToast: "Đã duyệt hoàn thành (Lãnh đạo: không tích lũy điểm)",
+    };
+  }
+  const streakNote = hasStreakEligible
+    ? " (nếu đạt chuẩn đúng hạn, hệ thống tự động cộng thêm thưởng chuỗi theo Quy chế)"
+    : "";
+  return {
+    description:
+      count > 1
+        ? `“${title}”: ${count} báo cáo sẽ được duyệt và cộng tổng ${basePoints} điểm gốc${streakNote}.`
+        : `“${title}” sẽ được duyệt và cộng ${basePoints} điểm gốc${streakNote}.`,
+    confirmLabel: "Duyệt và cộng điểm",
+    successToast: `Đã duyệt và cộng ${basePoints} điểm gốc`,
+  };
+}
+
+/** Summary line for an already-approved task's streak snapshot. */
+export function doneStreakCopy(
+  task: Pick<
+    Task,
+    | "streak_at_completion"
+    | "streak_bonus_pct"
+    | "streak_bonus_points"
+    | "points"
+    | "due_on"
+    | "overdue_extended"
+    | "revision_count"
+  >,
+): string {
+  if (task.streak_at_completion == null)
+    return "Hoàn thành trước khi áp dụng tính năng Task Streak.";
+  const streak = task.streak_at_completion;
+  const pct = task.streak_bonus_pct ?? 0;
+  const bonus = task.streak_bonus_points ?? 0;
+  if (bonus > 0)
+    return `Chuỗi x${streak} (+${pct}%) · +${bonus}đ thưởng chuỗi — tổng +${(task.points || 0) + bonus}đ.`;
+  if (streak === 0 && (task.due_on !== null || task.overdue_extended))
+    return "Không đạt thưởng chuỗi (nộp trễ hạn — chuỗi đặt lại về 0).";
+  if (task.due_on === null) return "Nhiệm vụ không đặt hạn chót nên không tính chuỗi.";
+  if ((task.revision_count ?? 0) > 0)
+    return `Nhiệm vụ từng làm lại nên giữ nguyên chuỗi x${streak}, không cộng thưởng.`;
+  if ((task.points || 0) <= 0) return "Nhiệm vụ 0 điểm nên không tính chuỗi.";
+  return `Giữ chuỗi x${streak} — chưa tới mốc +10% (cần chuỗi x3).`;
+}
+
+/** Live streak preview sentence for an open/submitted task inside `TaskDetailModal`. */
+export function liveStreakCopy(input: {
+  outcome: TaskStreakOutcome;
+  verb: string;
+  nextStreak: number;
+  bonusPct: number;
+  bonusPoints: number;
+  basePoints: number;
+}): string {
+  const { outcome, verb, nextStreak, bonusPct, bonusPoints, basePoints } = input;
+  switch (outcome) {
+    case "increment":
+      if (bonusPct === 0)
+        return `${verb}: chuỗi x${nextStreak} · +${basePoints}đ gốc (cần chuỗi x3 để bắt đầu thưởng).`;
+      return `${verb}: chuỗi x${nextStreak} (+${bonusPct}%) · +${basePoints}đ gốc + ${bonusPoints}đ thưởng chuỗi.`;
+    case "reset":
+      return `${verb}: quá hạn → chuỗi đặt lại về 0 · vẫn nhận +${basePoints}đ gốc.`;
+    case "keep_revised":
+      return `${verb}: nhiệm vụ từng làm lại → giữ chuỗi x${nextStreak}, không cộng thưởng · +${basePoints}đ gốc.`;
+    case "no_deadline":
+      return `${verb}: không đặt hạn chót → giữ chuỗi x${nextStreak} · +${basePoints}đ gốc.`;
+    case "zero_points":
+      return `${verb}: nhiệm vụ 0 điểm → không tính chuỗi · chỉ nhận điểm gốc.`;
+    default:
+      return "";
+  }
 }
 
 /** Two-letter monogram from the first and last word of a Vietnamese name. */
