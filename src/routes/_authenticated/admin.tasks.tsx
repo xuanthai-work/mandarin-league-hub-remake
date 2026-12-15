@@ -14,6 +14,7 @@ import { TaskDetailModal } from "@/components/admin/tasks/TaskDetailModal";
 import { TaskFilterToolbar } from "@/components/admin/tasks/TaskFilterToolbar";
 import { TaskKanbanBoard } from "@/components/admin/tasks/TaskKanbanBoard";
 import { TaskReviewDialog } from "@/components/admin/tasks/TaskReviewDialog";
+import { TaskStreakBanner } from "@/components/admin/tasks/TaskStreakBanner";
 import { TaskSubmitDialog } from "@/components/admin/tasks/TaskSubmitDialog";
 import {
   EMPTY_TASK_FILTERS,
@@ -21,6 +22,7 @@ import {
   groupRights,
   groupTasks,
   myTaskAction,
+  previewApprovals,
   submittedTasks,
   taskRights,
   type DropAction,
@@ -79,6 +81,23 @@ function TasksPage() {
       ((await supabase.from("tasks").select("*").order("created_at", { ascending: false })).data ??
         []) as Task[],
   });
+  /** Own streak, read through the definer RPC so the members table stays scoped. */
+  const myStreak = useQuery({
+    queryKey: ["my-task-streak"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("my_task_streak");
+      if (error) return null;
+      const row = (data ?? [])[0] as
+        { task_streak?: number; best_task_streak?: number; is_leader?: boolean } | undefined;
+      return row
+        ? {
+            task_streak: row.task_streak ?? 0,
+            best_task_streak: row.best_task_streak ?? 0,
+            is_leader: row.is_leader === true,
+          }
+        : null;
+    },
+  });
   const me = useQuery({
     queryKey: ["task-viewer-me"],
     queryFn: async () => {
@@ -120,6 +139,9 @@ function TasksPage() {
     qc.invalidateQueries({ queryKey: ["admin-tasks"] });
     qc.invalidateQueries({ queryKey: ["task-members"] });
     qc.invalidateQueries({ queryKey: ["task-people"] });
+    // Approving changes the streak and the ledger, so the banner and the leaderboard follow.
+    qc.invalidateQueries({ queryKey: ["my-task-streak"] });
+    qc.invalidateQueries({ queryKey: ["points-leaderboard"] });
   };
 
   const all = useMemo(() => tasks.data ?? [], [tasks.data]);
@@ -282,18 +304,42 @@ function TasksPage() {
   const approveGroup = async (group: GroupedTask) => {
     const targets = submittedTasks(group).filter((t) => taskRights(t, viewer).review);
     if (targets.length === 0) return;
-    const points = targets.reduce((sum, task) => sum + (task.points || 0), 0);
+    // The same numbers `review_task()` will pay: base points plus the streak bonus of the
+    // streak each approval reaches, so the confirm dialog never promises the wrong total.
+    const assignee = memberById.get(targets[0]!.assignee_id);
+    const preview = previewApprovals(targets, assignee);
+    const first = preview.lines[0]!;
+    const name = assignee?.full_name ?? "thành viên";
+    const description = (() => {
+      if (preview.isLeader)
+        return targets.length > 1
+          ? `“${group.title}”: ${targets.length} báo cáo sẽ được duyệt hoàn thành (Thẻ Lãnh đạo không tích lũy điểm và chuỗi).`
+          : `“${group.title}” sẽ được duyệt hoàn thành (Thẻ Lãnh đạo không tích lũy điểm và chuỗi).`;
+      if (preview.bonusPoints > 0) {
+        const last = preview.lines[preview.lines.length - 1]!.evaluation;
+        return `“${group.title}” sẽ được duyệt: +${preview.basePoints}đ gốc + ${preview.bonusPoints}đ thưởng chuỗi x${last.nextStreak} (+${last.bonusPct}%) = +${preview.totalPoints}đ.`;
+      }
+      if (targets.length === 1 && first.evaluation.outcome === "reset")
+        return `“${group.title}” sẽ được duyệt (+${preview.basePoints}đ gốc). Do quá hạn, chuỗi của ${name} sẽ đặt lại về 0.`;
+      if (targets.length === 1 && first.evaluation.outcome === "keep_revised")
+        return `“${group.title}” sẽ được duyệt (+${preview.basePoints}đ gốc). Nhiệm vụ từng làm lại nên giữ nguyên chuỗi x${first.evaluation.nextStreak}.`;
+      return targets.length > 1
+        ? `“${group.title}”: ${targets.length} báo cáo sẽ được duyệt và cộng tổng ${preview.totalPoints} điểm đóng góp.`
+        : `“${group.title}” sẽ được duyệt và cộng ${preview.totalPoints} điểm đóng góp cho người thực hiện.`;
+    })();
     const ok = await confirm({
       title: "Duyệt hoàn thành?",
-      description:
-        targets.length > 1
-          ? `“${group.title}”: ${targets.length} báo cáo sẽ được duyệt và cộng tổng ${points} điểm đóng góp.`
-          : `“${group.title}” sẽ được duyệt và cộng ${points} điểm đóng góp cho người thực hiện.`,
+      description,
       confirmLabel: "Duyệt và cộng điểm",
     });
     if (!ok) return;
     if (await reviewTasks(targets, true)) {
-      toast.success(`Đã duyệt và cộng ${points} điểm`);
+      const suffix = preview.isLeader
+        ? " (Lãnh đạo: không tích lũy điểm)"
+        : preview.bonusPoints > 0
+          ? ` (gồm +${preview.bonusPoints}đ thưởng chuỗi)`
+          : "";
+      toast.success(`Đã duyệt và cộng ${preview.totalPoints} điểm${suffix}`);
       void celebrate();
     }
   };
@@ -353,6 +399,13 @@ function TasksPage() {
             </Button>
           ) : undefined
         }
+      />
+
+      <TaskStreakBanner
+        streak={myStreak.data?.task_streak ?? 0}
+        best={myStreak.data?.best_task_streak ?? 0}
+        isLeader={myStreak.data?.is_leader === true}
+        loading={myStreak.isPending || !myStreak.data}
       />
 
       <TaskFilterToolbar filters={filters} depts={depts} givers={givers} onChange={setFilters} />
@@ -441,7 +494,12 @@ function TasksPage() {
       />
 
       <TaskSubmitDialog
-        title={submitTarget?.title ?? null}
+        task={submitTarget}
+        myStreak={
+          myStreak.data
+            ? { task_streak: myStreak.data.task_streak, is_leader: myStreak.data.is_leader }
+            : null
+        }
         busy={submitBusy}
         onClose={() => setSubmitTarget(null)}
         onConfirm={(evidence, note) => void submitReport(evidence, note)}

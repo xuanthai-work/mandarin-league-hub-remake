@@ -11,6 +11,7 @@ import {
   groupTasks,
   myActionLabel,
   myTaskAction,
+  previewApprovals,
   taskRights,
   type Task,
   type TaskMember,
@@ -499,6 +500,162 @@ describe("dueBadge", () => {
       label: dueLabel("2026-11-09", "todo"),
       tone: dueBadgeTone("2026-11-09"),
     });
+  });
+
+  it("judges a done task by the day it was submitted, not the day it was reviewed", () => {
+    // On time on 09/11, reviewed four days later: still green.
+    const badge = dueBadge(
+      task({
+        ...base,
+        status: "done",
+        due_on: "2026-11-09",
+        submitted_at: "2026-11-09T10:00:00+07:00",
+        completed_at: "2026-11-13T10:00:00+07:00",
+      }),
+    );
+    expect(badge.label).toBe("Xong 13/11/2026");
+    expect(badge.tone).toContain("success");
+  });
+
+  it("falls back to completed_at when a legacy row has no submitted_at", () => {
+    const badge = dueBadge(
+      task({
+        ...base,
+        status: "done",
+        due_on: "2026-11-09",
+        completed_at: "2026-11-14T12:00:00",
+      }),
+    );
+    expect(badge.tone).toContain("destructive");
+  });
+
+  it("always counts a deadline extended after it had passed as late", () => {
+    // Due date pushed to 20/11 after the 09/11 deadline: the streak was already decided.
+    const badge = dueBadge(
+      task({
+        ...base,
+        status: "done",
+        due_on: "2026-11-20",
+        overdue_extended: true,
+        submitted_at: "2026-11-10T10:00:00+07:00",
+        completed_at: "2026-11-21T10:00:00+07:00",
+      }),
+    );
+    expect(badge.tone).toContain("destructive");
+  });
+
+  it("compares on the Vietnam calendar, so a late-night submission keeps its day", () => {
+    // 23:30 on 09/11 in Vietnam (16:30Z) is still on time for a 09/11 deadline.
+    const badge = dueBadge(
+      task({
+        ...base,
+        status: "submitted",
+        due_on: "2026-11-09",
+        submitted_at: "2026-11-09T16:30:00Z",
+      }),
+    );
+    expect(badge.label).toBe("Nộp 09/11/2026");
+    expect(badge.tone).toContain("success");
+  });
+});
+
+describe("previewApprovals", () => {
+  const staff: TaskMember = {
+    id: "m-staff",
+    full_name: "Lê Thị Bình",
+    member_code: "TML-MBR-003",
+    department: "comms",
+    task_streak: 4,
+  };
+
+  it("pays the base points plus the tier bonus of the new streak", () => {
+    const preview = previewApprovals(
+      [
+        task({
+          id: "a",
+          assignee_id: staff.id,
+          created_at: "2026-11-01T09:00:00",
+          status: "submitted",
+          due_on: "2026-11-09",
+          submitted_at: "2026-11-08T10:00:00+07:00",
+          points: 10,
+        }),
+      ],
+      staff,
+    );
+    expect(preview.basePoints).toBe(10);
+    // Streak 4 → 5 = +20% of 10đ.
+    expect(preview.bonusPoints).toBe(2);
+    expect(preview.totalPoints).toBe(12);
+    expect(preview.lines[0]!.evaluation.outcome).toBe("increment");
+  });
+
+  it("evaluates several approvals of one member in order, raising the streak each time", () => {
+    const preview = previewApprovals(
+      [
+        task({
+          id: "a",
+          assignee_id: staff.id,
+          created_at: "2026-11-01T09:00:00",
+          status: "submitted",
+          due_on: "2026-11-09",
+          submitted_at: "2026-11-08T10:00:00+07:00",
+          points: 10,
+        }),
+        task({
+          id: "b",
+          assignee_id: staff.id,
+          created_at: "2026-11-02T09:00:00",
+          status: "submitted",
+          due_on: "2026-11-09",
+          submitted_at: "2026-11-08T10:00:00+07:00",
+          points: 10,
+        }),
+      ],
+      staff,
+    );
+    // 4 → 5 (+20% = 2đ) then 5 → 6 (+20% = 2đ).
+    expect(preview.lines.map((line) => line.evaluation.nextStreak)).toEqual([5, 6]);
+    expect(preview.totalPoints).toBe(24);
+  });
+
+  it("pays nothing to a leader", () => {
+    const leader = { ...staff, is_leader: true, task_streak: 0 };
+    const preview = previewApprovals(
+      [
+        task({
+          id: "a",
+          assignee_id: leader.id,
+          created_at: "2026-11-01T09:00:00",
+          status: "submitted",
+          due_on: "2026-11-09",
+          submitted_at: "2026-11-08T10:00:00+07:00",
+        }),
+      ],
+      leader,
+    );
+    expect(preview.isLeader).toBe(true);
+    expect(preview.lines[0]!.evaluation.outcome).toBe("leader");
+    expect(preview.totalPoints).toBe(0);
+  });
+
+  it("keeps the streak and the base points when the work was late", () => {
+    const preview = previewApprovals(
+      [
+        task({
+          id: "a",
+          assignee_id: staff.id,
+          created_at: "2026-11-01T09:00:00",
+          status: "submitted",
+          due_on: "2026-11-09",
+          submitted_at: "2026-11-12T10:00:00+07:00",
+        }),
+      ],
+      staff,
+    );
+    expect(preview.lines[0]!.evaluation.outcome).toBe("reset");
+    expect(preview.basePoints).toBe(10);
+    expect(preview.bonusPoints).toBe(0);
   });
 });
 

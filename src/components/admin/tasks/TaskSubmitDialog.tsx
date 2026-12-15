@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link2, MessageCircle, Send } from "lucide-react";
 
+import { StreakFlame, streakVisualTier } from "@/components/StreakFlame";
 import { AdminInput, AdminTextarea } from "@/components/admin/kit/AdminInput";
 import { FormField } from "@/components/admin/kit/FormField";
 import { Button } from "@/components/ui/button";
@@ -12,23 +13,98 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { buildEvidence } from "./shared";
+import { evaluateTaskStreak } from "@/lib/task-streak";
+import { cn } from "@/lib/utils";
+import { buildEvidence, type Task } from "./shared";
 
 interface TaskSubmitDialogProps {
-  /** Title of the task being reported; `null` closes the dialog. */
-  title: string | null;
+  /** Task being reported; `null` closes the dialog. */
+  task: Task | null;
+  /** The viewer's own streak from `my_task_streak()`; leaders never take part. */
+  myStreak?: { task_streak: number; is_leader: boolean } | null;
   busy: boolean;
   onClose: () => void;
   onConfirm: (evidence: string, note: string) => void;
 }
 
-export function TaskSubmitDialog({ title, busy, onClose, onConfirm }: TaskSubmitDialogProps) {
+type StreakHint = {
+  tone: string;
+  /** Streak shown next to the flame; `null` hides the flame. */
+  streak: number | null;
+  text: string;
+};
+
+/**
+ * What today's report does to the member's streak, said before they send it. Same rules as
+ * `review_task()` (through `evaluateTaskStreak`), so the promise here is the promise the
+ * database keeps when the assigner approves. `submittedAt: null` means "reporting now".
+ */
+function streakHintFor(
+  task: Task | null,
+  myStreak: { task_streak: number; is_leader: boolean } | null | undefined,
+): StreakHint | null {
+  if (!task || !myStreak || myStreak.is_leader) return null;
+  const evaluation = evaluateTaskStreak({
+    currentStreak: myStreak.task_streak,
+    dueOn: task.due_on,
+    submittedAt: null,
+    revisionCount: task.revision_count ?? 0,
+    basePoints: task.points,
+    overdueExtended: task.overdue_extended === true,
+  });
+  const tier = streakVisualTier(evaluation.nextStreak);
+
+  if (evaluation.outcome === "increment") {
+    const bonus =
+      evaluation.bonusPct > 0
+        ? ` (+${evaluation.bonusPct}%, dự kiến +${evaluation.bonusPoints}đ thưởng)`
+        : " (cần chuỗi x3 để bắt đầu thưởng)";
+    return {
+      tone: cn(tier.surfaceClass, tier.textClass),
+      streak: evaluation.nextStreak,
+      text: `Nộp hôm nay đúng hạn → tăng chuỗi lên x${evaluation.nextStreak}${bonus}.`,
+    };
+  }
+  if (evaluation.outcome === "keep_revised")
+    return {
+      tone: "border-border bg-secondary/40 text-foreground",
+      streak: evaluation.nextStreak,
+      text: `Nhiệm vụ từng yêu cầu làm lại — nộp kịp hạn sẽ giữ nguyên chuỗi x${evaluation.nextStreak}, không cộng thưởng chuỗi.`,
+    };
+  if (evaluation.outcome === "reset")
+    return {
+      tone: "border-destructive/30 bg-destructive/10 text-destructive",
+      streak: null,
+      text: `Đã quá hạn chót${task.overdue_extended ? " (gia hạn sau quá hạn)" : ""} — chuỗi sẽ đặt lại về 0 khi duyệt (vẫn nhận điểm gốc).`,
+    };
+  if (evaluation.outcome === "no_deadline")
+    return {
+      tone: "border-border bg-secondary/40 text-muted-foreground",
+      streak: null,
+      text: "Nhiệm vụ không đặt hạn chót — không áp dụng streak (giữ nguyên chuỗi).",
+    };
+  return {
+    tone: "border-border bg-secondary/40 text-muted-foreground",
+    streak: null,
+    text: "Nhiệm vụ 0 điểm — không áp dụng streak.",
+  };
+}
+
+export function TaskSubmitDialog({
+  task,
+  myStreak,
+  busy,
+  onClose,
+  onConfirm,
+}: TaskSubmitDialogProps) {
+  const title = task?.title ?? null;
   const [mode, setMode] = useState<"zalo" | "link">("zalo");
   const [link, setLink] = useState("");
   const [to, setTo] = useState("");
   const [when, setWhen] = useState("");
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
+  const hint = useMemo(() => streakHintFor(task, myStreak), [task, myStreak]);
 
   useEffect(() => {
     if (title) {
@@ -67,6 +143,20 @@ export function TaskSubmitDialog({ title, busy, onClose, onConfirm }: TaskSubmit
         </DialogHeader>
 
         <div className="space-y-3">
+          {hint && (
+            <p
+              className={cn(
+                "flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] leading-relaxed",
+                hint.tone,
+              )}
+            >
+              {hint.streak !== null && (
+                <StreakFlame streak={hint.streak} size={16} className="mt-0.5" />
+              )}
+              <span>{hint.text}</span>
+            </p>
+          )}
+
           <div className="flex gap-2">
             <Button
               type="button"

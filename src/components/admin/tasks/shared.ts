@@ -1,5 +1,6 @@
 import { PRIORITY } from "@/lib/points";
 import { deptName } from "@/lib/recruitment";
+import { evaluateTaskStreak, vnCalendarDay, type TaskStreakEvaluation } from "@/lib/task-streak";
 import { can, type MyPermissions } from "@/lib/permission-catalog";
 
 export type Task = {
@@ -21,6 +22,14 @@ export type Task = {
   created_at: string;
   submitted_at?: string | null;
   completed_at?: string | null;
+  /** How many times the assigner sent this task back (TASK-GE-250). */
+  revision_count?: number;
+  /** Deadline extended after it had already passed: the streak never survives it. */
+  overdue_extended?: boolean;
+  /** Streak snapshot written when the task was approved. */
+  streak_at_completion?: number | null;
+  streak_bonus_pct?: number;
+  streak_bonus_points?: number;
 };
 
 export type TaskMember = {
@@ -30,6 +39,9 @@ export type TaskMember = {
   department: string;
   /** Storage path in the private `avatars` bucket; signed on read. */
   avatar_path?: string | null;
+  /** Current task streak, read through `getTaskPeople` (never the members table). */
+  task_streak?: number;
+  is_leader?: boolean;
 };
 
 export type TaskFilters = {
@@ -84,19 +96,15 @@ export function dueLabel(due: string | null, status: string): string {
 
 const formatISO = (iso: string) => iso.split("-").reverse().join("/");
 
-/** Local calendar day (YYYY-MM-DD) of a timestamptz, comparable with `due_on`. */
-function localDay(timestamp: string): string | null {
-  const d = new Date(timestamp);
-  if (Number.isNaN(d.getTime())) return null;
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${mm}-${dd}`;
-}
-
 /**
  * Footer date chip of a Kanban card. Review and done cards show when the work was actually
  * submitted / finished, red when later than the deadline and green when on time; every other
  * case (and any card without a deadline) falls back to the deadline label and tone.
+ *
+ * Both the label and the on-time check follow the Vietnam calendar: the label reads the day the
+ * member submitted / finished, while the tone compares that same submission day with `due_on`
+ * (never the day the assigner got around to reviewing). A deadline extended after it had already
+ * passed is frozen as `overdue_extended` and always counts as late.
  */
 export function dueBadge(task: Task): { label: string; tone: string } {
   const fallback = { label: dueLabel(task.due_on, task.status), tone: dueBadgeTone(task.due_on) };
@@ -107,16 +115,67 @@ export function dueBadge(task: Task): { label: string; tone: string } {
     // No deadline: done keeps the plain "Hoàn thành" in grey, review keeps its old label.
     return isDone ? { label: "Hoàn thành", tone: "text-muted-foreground" } : fallback;
   }
-  const stamp = isDone ? task.completed_at : task.submitted_at;
-  const day = stamp ? localDay(stamp) : null;
-  if (!day) {
+  const labelDay = vnCalendarDay(
+    isDone ? (task.completed_at ?? task.submitted_at) : task.submitted_at,
+  );
+  if (!labelDay) {
     // Legacy row without a timestamp: no date to compare, stay neutral.
     return isDone ? { label: "Hoàn thành", tone: "text-muted-foreground" } : fallback;
   }
+  const submittedDay = vnCalendarDay(task.submitted_at ?? task.completed_at) ?? labelDay;
+  const late = task.overdue_extended === true || submittedDay > task.due_on;
   return {
-    label: `${isDone ? "Xong" : "Nộp"} ${formatISO(day)}`,
-    tone: day > task.due_on ? "font-medium text-destructive" : "font-medium text-success",
+    label: `${isDone ? "Xong" : "Nộp"} ${formatISO(labelDay)}`,
+    tone: late ? "font-medium text-destructive" : "font-medium text-success",
   };
+}
+
+/** One approval inside a card: the task, its evaluation and the points it actually pays. */
+export type ApprovalLine = {
+  task: Task;
+  evaluation: TaskStreakEvaluation;
+  /** Base points the ledger will add (0 for a leader or a zero-point task). */
+  basePoints: number;
+  bonusPoints: number;
+};
+
+export type ApprovalPreview = {
+  isLeader: boolean;
+  lines: ApprovalLine[];
+  basePoints: number;
+  bonusPoints: number;
+  totalPoints: number;
+};
+
+/**
+ * Client mirror of what `review_task()` will pay when these submitted tasks are approved, in
+ * order: each on-time first-try task raises the streak, so the second approval of the same member
+ * is already evaluated one step higher. Leaders earn neither base nor bonus points.
+ */
+export function previewApprovals(tasks: Task[], assignee: TaskMember | undefined): ApprovalPreview {
+  const isLeader = assignee?.is_leader === true;
+  let streak = assignee?.task_streak ?? 0;
+  let basePoints = 0;
+  let bonusPoints = 0;
+
+  const lines = tasks.map((task) => {
+    const evaluation = evaluateTaskStreak({
+      currentStreak: streak,
+      dueOn: task.due_on,
+      submittedAt: task.submitted_at,
+      revisionCount: task.revision_count ?? 0,
+      basePoints: task.points,
+      overdueExtended: task.overdue_extended === true,
+      isLeader,
+    });
+    const base = isLeader ? 0 : task.points || 0;
+    basePoints += base;
+    bonusPoints += evaluation.bonusPoints;
+    streak = evaluation.nextStreak;
+    return { task, evaluation, basePoints: base, bonusPoints: evaluation.bonusPoints };
+  });
+
+  return { isLeader, lines, basePoints, bonusPoints, totalPoints: basePoints + bonusPoints };
 }
 
 /** Two-letter monogram from the first and last word of a Vietnamese name. */

@@ -1,5 +1,6 @@
 import { Clock, ExternalLink, MessageCircle, PlayCircle, Send } from "lucide-react";
 
+import { StreakFlame, streakVisualTier } from "@/components/StreakFlame";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -48,14 +49,18 @@ export function TaskKanbanCard({
   onFilterPerson,
 }: TaskKanbanCardProps) {
   const tone = deptTone(group.department);
+  const primary = group.rawTasks[0]!;
   const pending = submittedTasks(group);
   const evidence = pending.find((task) => task.evidence_url);
   const isZalo = evidence?.evidence_url.startsWith("zalo:") ?? false;
   const zaloTarget = isZalo ? evidence!.evidence_url.slice(5).split(" | ")[0] : "";
   const reportNote = pending.find((task) => task.report_note)?.report_note.trim() ?? "";
   const revisionNote = group.rawTasks.find((task) => task.review_note)?.review_note ?? "";
-  const badge = dueBadge(group.rawTasks[0]!);
+  const badge = dueBadge(primary);
   const needsMyReview = inReview && rights.review;
+  /** Streak snapshot only exists on approved tasks, and only when it actually paid a bonus. */
+  const streakBonus = primary.status === "done" ? (primary.streak_bonus_points ?? 0) : 0;
+  const streakTone = streakVisualTier(primary.streak_at_completion ?? 0);
 
   const names = group.assignees.map((a) => a.full_name);
   const visible = group.assignees.slice(0, MAX_AVATARS);
@@ -183,6 +188,18 @@ export function TaskKanbanCard({
           <span className="shrink-0 rounded-md border border-gold/40 bg-gold-soft/40 px-1.5 py-0.5 text-[10px] font-bold text-primary-deep">
             +{group.points}đ
           </span>
+          {streakBonus > 0 && (
+            <span
+              className={cn(
+                "inline-flex shrink-0 items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-bold",
+                streakTone.pillClass,
+              )}
+              title={`Thưởng chuỗi x${primary.streak_at_completion ?? 0} (+${primary.streak_bonus_pct ?? 0}%)`}
+            >
+              <StreakFlame streak={primary.streak_at_completion ?? 0} size={12} decorative />
+              {`+${streakBonus}đ`}
+            </span>
+          )}
           <div className="flex -space-x-1.5" title={names.join(", ")}>
             {visible.map((assignee) => (
               <Button
