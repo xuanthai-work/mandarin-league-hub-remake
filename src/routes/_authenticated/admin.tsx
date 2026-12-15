@@ -30,7 +30,9 @@ import { useAvatarUrls } from "@/lib/avatars";
 import { AdminHeaderProvider } from "@/components/admin/AdminHeaderProvider";
 import { MemberAvatar } from "@/components/admin/kit/MemberAvatar";
 import { useAdminHeader } from "@/components/admin/admin-header-context";
+import { PendingTasksReminder } from "@/components/portal/PendingTasksDialog";
 import { Button } from "@/components/ui/button";
+import { clearPendingTasksSeen } from "@/lib/pending-tasks-reminder";
 
 /** Renders the admin top header breadcrumb, including any extra crumbs from child pages. */
 function HeaderBreadcrumb({ current, title }: { current: string; title: string }) {
@@ -146,6 +148,7 @@ export function useAdminAccess() {
           must_change_password: boolean;
         } | null;
         member: {
+          id?: string;
           department: string;
           full_name: string;
           position: string | null;
@@ -160,6 +163,7 @@ export function useAdminAccess() {
       const allowed = me.account && !blocked ? withPersonalSections(base) : base;
       return {
         email: me.email ?? "",
+        memberId: blocked ? null : (me.member?.id ?? null),
         name: blocked ? "" : (me.member?.full_name ?? ""),
         avatarPath: blocked ? null : (me.member?.avatar_path ?? null),
         roles,
@@ -385,6 +389,7 @@ function AdminLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const signOut = async () => {
+    clearPendingTasksSeen(access.data?.memberId);
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
@@ -542,6 +547,11 @@ function AdminLayout() {
             </div>
           </div>
         </div>
+        <PendingTasksReminder
+          memberId={access.data?.memberId ?? null}
+          onTasksPage={current === "tasks"}
+          visitKey={pathname}
+        />
       </AdminHeaderProvider>
     </LazyMotion>
   );

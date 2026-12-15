@@ -35,7 +35,9 @@ import { nextStreakTier } from "@/lib/task-streak";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { AvatarCropDialog } from "@/components/portal/AvatarCropDialog";
 import { AvatarLightbox } from "@/components/portal/AvatarLightbox";
+import { PendingTasksReminder } from "@/components/portal/PendingTasksDialog";
 import { mainHomeUrl } from "@/lib/domain";
+import { clearPendingTasksSeen } from "@/lib/pending-tasks-reminder";
 
 export const Route = createFileRoute("/_authenticated/member/dashboard")({
   staticData: { sitemap: false },
@@ -251,6 +253,7 @@ function MemberDashboard() {
   }, [congrats]);
 
   const signOut = async () => {
+    clearPendingTasksSeen(memberId);
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
@@ -258,6 +261,7 @@ function MemberDashboard() {
   };
   /** Sign out then land on the main TML website (full navigation when leaving the member portal). */
   const signOutToLanding = async () => {
+    clearPendingTasksSeen(memberId);
     await qc.cancelQueries();
     qc.clear();
     await supabase.auth.signOut();
@@ -1103,6 +1107,15 @@ function MemberDashboard() {
           </Link>
           .
         </p>
+
+        <PendingTasksReminder
+          memberId={
+            me.data?.account?.account_status === "active" && !me.data.account.must_change_password
+              ? (memberId ?? null)
+              : null
+          }
+          onTasksPage={false}
+        />
 
         {/* ===== Tier & points popup (opened from the rank badge or label) ===== */}
         {tierOpen && (
