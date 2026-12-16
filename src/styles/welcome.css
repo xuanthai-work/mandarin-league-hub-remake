@@ -1,0 +1,860 @@
+body:has(.welcome-ceremony) {
+  overflow: hidden;
+}
+.welcome-ceremony {
+  --cinema-gold: #c5a46d;
+  --cinema-red: #72191f;
+  --cinema-ivory: #f5eddf;
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  z-index: 200;
+  overflow: auto;
+  background: #291318;
+  color: var(--cinema-ivory);
+  font-family: "Be Vietnam Pro", sans-serif;
+}
+.welcome-ceremony button,
+.welcome-ceremony a {
+  cursor: pointer;
+}
+.welcome-ceremony :focus-visible {
+  outline: 2px solid #f7d49b;
+  outline-offset: 4px;
+}
+.welcome-header-actions {
+  position: absolute;
+  z-index: 4;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.welcome-header-actions button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid #d5ac783e;
+  border-radius: 24px;
+  background: #381916dd;
+  color: #ffe7ba;
+  font:
+    500 0.78rem/1.3 "Be Vietnam Pro",
+    sans-serif;
+}
+.welcome-header-actions .welcome-skip {
+  padding: 0 15px;
+}
+.welcome-header-actions button:hover {
+  background: #612721;
+}
+.welcome-sound svg,
+.gate-open svg {
+  width: 17px;
+  height: 17px;
+}
+.welcome-audio-note {
+  position: absolute;
+  z-index: 5;
+  top: 64px;
+  right: 12px;
+  padding: 6px 10px;
+  background: #391719;
+  font-size: 12px;
+}
+.gate-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  background: #391719;
+}
+.gate-set {
+  position: absolute;
+  inset: 0;
+  perspective: 1100px;
+  perspective-origin: 50% 52%;
+  overflow: hidden;
+}
+.gate-court {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gate-camera {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: max(100%, 108cqh);
+  margin-left: min(-50%, -54cqh);
+  transform-style: preserve-3d;
+}
+.gate-frame,
+.gate-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.gate-frame {
+  position: absolute;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 95.6055%,
+    78.9063% 95.6055%,
+    78.9063% 24.4141%,
+    21.0938% 24.4141%,
+    21.0938% 95.6055%,
+    0 95.6055%
+  );
+}
+.gate-leaf {
+  position: absolute;
+  top: 24.4141%;
+  height: 71.1914%;
+  transform-style: preserve-3d;
+}
+.gate-left {
+  left: 21.0938%;
+  width: 28.9714%;
+  transform-origin: left center;
+}
+.gate-right {
+  left: 50.0651%;
+  width: 28.8411%;
+  transform-origin: right center;
+}
+.gate-hardware {
+  --pin-depth: clamp(5px, 0.85vw, 13px);
+  position: absolute;
+  top: 48.7%;
+  width: 12.4%;
+  height: 9.5%;
+  transform-style: preserve-3d;
+}
+.gate-left .gate-hardware {
+  left: 82.1%;
+}
+.gate-right .gate-hardware {
+  left: 5.6%;
+}
+.gate-ring-shadow,
+.gate-ring,
+.gate-ring img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gate-ring-shadow {
+  opacity: 0.35;
+  filter: brightness(0.13) blur(1px);
+  transform: translate3d(4%, 8%, 0.5px);
+}
+.gate-ring {
+  transform-style: preserve-3d;
+  transform-origin: 50% 9%;
+  transform: translateZ(var(--pin-depth)) rotateX(7deg);
+}
+.gate-ring img:not(:last-child) {
+  filter: brightness(0.58);
+}
+.gate-pin {
+  position: absolute;
+  left: 42%;
+  top: 5%;
+  width: 17%;
+  height: 20%;
+  background: #a27037;
+  border: 1px solid #72481e;
+  border-radius: 40%;
+  transform: translateZ(calc(var(--pin-depth) + 4px));
+}
+.gate-face {
+  filter: brightness(calc(1 - var(--shade, 0)));
+}
+.gate-reveal {
+  position: absolute;
+  top: 24.4141%;
+  height: 71.1914%;
+  width: 4%;
+  background: #57291f url("/welcome/wood-edge.jpg") center/100% 100%;
+  filter: brightness(0.66);
+}
+.gate-reveal-left {
+  left: 21.0938%;
+  transform-origin: left;
+  transform: rotateY(90deg);
+}
+.gate-reveal-right {
+  right: 21.0937%;
+  transform-origin: right;
+  transform: rotateY(-90deg);
+}
+.gate-edge {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 5.5%;
+  background: #50301d url("/welcome/wood-edge.jpg") center / 100% 100%;
+}
+.gate-left .gate-edge {
+  left: 100%;
+  transform-origin: left;
+  transform: rotateY(90deg);
+}
+.gate-right .gate-edge {
+  right: 100%;
+  transform-origin: right;
+  transform: rotateY(-90deg);
+}
+.gate-sign {
+  position: absolute;
+  top: 0;
+  left: 42.1875%;
+  width: 15.8854%;
+  height: 31.6406%;
+  transform: translateZ(0.3px);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 77.16%,
+    76% 77.16%,
+    78% 83%,
+    77% 87%,
+    73% 90%,
+    66% 91%,
+    62% 94%,
+    53% 99.3%,
+    50% 99.3%,
+    42% 95%,
+    38% 91%,
+    29% 91%,
+    23% 89%,
+    21% 85%,
+    22% 81%,
+    23% 77.16%,
+    0 77.16%
+  );
+}
+.gate-soffit,
+.gate-sill {
+  position: absolute;
+  left: 21.0938%;
+  width: 57.8125%;
+  height: 8%;
+}
+.gate-soffit {
+  top: 24.4141%;
+  transform-origin: top;
+  transform: rotateX(-90deg);
+  background: #4d2821 url("/welcome/wood-edge.jpg") center / 100% 100%;
+}
+.gate-sill {
+  bottom: 4.3945%;
+  transform-origin: bottom;
+  transform: rotateX(90deg);
+  background: linear-gradient(#ac9481, #8e7969);
+}
+.gate-invitation {
+  position: absolute;
+  inset: auto 0 0;
+  padding: clamp(3.2rem, 12vh, 8rem) 14px max(5dvh, env(safe-area-inset-bottom), 16px);
+  text-align: center;
+  color: #ffdc97;
+  background: linear-gradient(transparent, #340f0c9c 40%, #280c0cea);
+  font-family: "Be Vietnam Pro", sans-serif;
+}
+.gate-invitation h1 {
+  margin: 0.6rem auto;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: clamp(1.5rem, min(6vw, 5.4vh), 3.1rem);
+  line-height: 1.16;
+  text-shadow: 0 2px 4px #3b1412;
+}
+.gate-wordmark {
+  font-size: clamp(0.7rem, 1.6vw, 0.91rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.gate-message {
+  font:
+    italic clamp(1rem, 2.4vw, 1.44rem)/1.35 Cambria,
+    serif;
+  color: #fff2df;
+}
+.gate-invitation {
+  transition: opacity 0.42s ease-out;
+}
+.gate-invitation[inert] {
+  opacity: 0;
+  pointer-events: none;
+}
+.gate-open {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 11.8rem;
+  margin-top: clamp(0.8rem, 2.5vh, 1.6rem);
+  padding: 0 28px;
+  background: #f1cc8d;
+  color: #461b14;
+  border: 1px solid #ffdfaa;
+  border-radius: 999px;
+  box-shadow:
+    0 4px 0 #86502e,
+    0 7px 18px #270e0a66;
+  font:
+    700 0.82rem/1.4 "Be Vietnam Pro",
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  transition:
+    transform 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.gate-open::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 32%, #fff1d4af 49%, transparent 66%);
+  transform: translateX(-110%);
+  animation: gate-button-light 1.4s 0.65s ease-out 1;
+}
+@keyframes gate-button-light {
+  to {
+    transform: translateX(110%);
+  }
+}
+.gate-open:hover {
+  transform: translateY(-2px);
+  background: #ffdaa2;
+}
+.gate-open:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #86502e;
+}
+.gate-fallback {
+  position: absolute;
+  inset: 25% 0 auto;
+  text-align: center;
+  font: 2rem serif;
+  color: #c5a46d;
+}
+
+.welcome-letter-stage {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  position: relative;
+  isolation: isolate;
+  padding: max(56px, env(safe-area-inset-top)) clamp(12px, 4vw, 64px)
+    max(22px, env(safe-area-inset-bottom));
+  background: #a9826a;
+}
+.welcome-letter-stage::before {
+  content: "";
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  background: url("/welcome/court.jpg") center / cover no-repeat;
+  transform: scale(1.2);
+}
+.welcome-letter-stage::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #29141275;
+  animation: letter-shade 0.65s ease-out both;
+}
+.welcome-letter {
+  display: grid;
+  grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.17fr);
+  width: min(100%, 55rem);
+  min-height: min(520px, 76dvh);
+  background: #fffaf0;
+  color: #302a28;
+  box-shadow: 0 12px 42px #2d191947;
+  animation: letter-arrival 0.6s ease-out both;
+}
+.letter-cover {
+  isolation: isolate;
+  position: relative;
+  min-height: 100%;
+  background: #74171a url("/welcome/crane-cover.jpg") center / cover no-repeat;
+  color: #fff2de;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 25px;
+}
+.letter-imprint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.7rem;
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.welcome-letter-logo {
+  width: 40px;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.letter-print {
+  display: flex;
+  justify-content: flex-end;
+}
+.letter-print span {
+  writing-mode: vertical-rl;
+  font:
+    500 1.15rem "Noto Serif SC",
+    serif;
+  color: #ffedce;
+}
+.letter-folio {
+  padding: clamp(20px, 4vw, 47px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.letter-page {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.letter-page h1 {
+  margin: 0 0 1.1rem;
+  color: #842b2b;
+  font:
+    500 clamp(1.75rem, 3vw, 2.5rem)/1.13 Cambria,
+    "Times New Roman",
+    serif;
+  text-wrap: balance;
+}
+.letter-page h1:focus {
+  outline: none;
+}
+.letter-page p {
+  font:
+    400 clamp(0.97rem, 1.55vw, 1.08rem)/1.62 Cambria,
+    "Times New Roman",
+    serif;
+  margin: 0 0 0.8rem;
+}
+.letter-page .letter-salutation {
+  font-style: italic;
+}
+.letter-signature strong {
+  display: block;
+  color: #7a2b2c;
+}
+.welcome-letter-details {
+  margin: 0.25rem 0 0.5rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  font-size: 0.82rem;
+  line-height: 1.42;
+}
+.welcome-letter-details dt,
+.welcome-letter-details dd {
+  padding: 0.48rem 0;
+  margin: 0;
+  border-bottom: 1px solid #dfd3c6;
+}
+.welcome-letter-details dt {
+  color: #645953;
+  padding-right: 0.8rem;
+}
+.welcome-letter-details dd {
+  font-weight: 550;
+}
+.letter-pagination {
+  border-top: 1px solid #cdb9a9;
+  padding-top: 0.7rem;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.letter-pagination span {
+  margin-right: auto;
+  font-size: 0.75rem;
+  color: #62534d;
+  font-variant-numeric: tabular-nums;
+}
+.letter-pagination :is(a, button),
+.welcome-letter .welcome-replay {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  background: none;
+  color: #6f2526;
+  text-decoration: none;
+  font:
+    600 0.78rem/1.3 "Be Vietnam Pro",
+    sans-serif;
+}
+.letter-pagination .letter-next {
+  padding: 0 14px;
+  background: #7e2a2b;
+  color: #fff7eb;
+}
+.letter-pagination .letter-next:hover {
+  background: #642021;
+}
+.welcome-letter .welcome-replay {
+  padding: 0;
+  margin-bottom: 0.4rem;
+}
+.welcome-letter svg {
+  width: 16px;
+  height: 16px;
+}
+.welcome-letter :is(button, a):focus-visible {
+  outline-color: #762d2c;
+}
+@keyframes letter-shade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes letter-arrival {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes letter-ink {
+  from {
+    opacity: 0.3;
+    transform: translateX(4px);
+  }
+}
+
+/* Sakura petals drift over the invitation for as long as it is on screen. */
+.petal-fall {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.petal {
+  position: absolute;
+  top: 0;
+  left: calc(var(--x) * 1%);
+  width: calc(var(--size) * 1px);
+  height: calc(var(--size) * 1px);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: petal-fall calc(var(--fall) * 1s) linear calc(var(--delay) * 1s) infinite;
+}
+.petal-turn {
+  display: block;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+  animation: petal-turn calc(var(--sway) * 1s) ease-in-out calc(var(--sway-delay) * 1s) infinite
+    alternate;
+}
+.petal-shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes petal-fall {
+  0% {
+    transform: translate3d(0, -12dvh, 0);
+    opacity: 0;
+  }
+  9% {
+    opacity: var(--o);
+  }
+  84% {
+    opacity: var(--o);
+  }
+  100% {
+    transform: translate3d(0, 106dvh, 0);
+    opacity: 0;
+  }
+}
+@keyframes petal-turn {
+  from {
+    transform: translateX(calc(var(--drift) * -1px)) rotate(calc(var(--tilt) * -1deg)) scaleX(0.6);
+  }
+  to {
+    transform: translateX(calc(var(--drift) * 1px)) rotate(calc(var(--tilt) * 1deg)) scaleX(1);
+  }
+}
+@media (max-width: 640px) {
+  .petal:nth-child(n + 14) {
+    display: none;
+  }
+}
+
+/* A portrait screen is narrower than the gate is wide, so the gate is fitted to
+   the width (whole arch, pillars and stone base visible) instead of the height. */
+@media (orientation: portrait) {
+  .gate-set {
+    perspective-origin: 50% 40%;
+  }
+  .gate-camera {
+    inset-block: auto;
+    top: 38%;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    margin-left: -50%;
+    translate: 0 -50%;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .gate-camera {
+    width: auto;
+    height: 100%;
+    aspect-ratio: 3 / 2;
+    margin-left: 0;
+    translate: -50% 0;
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .welcome-letter {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    width: min(100%, 27rem);
+    min-height: min(545px, calc(100dvh - 87px));
+  }
+  .letter-cover {
+    min-height: 0;
+    height: clamp(76px, 14dvh, 120px);
+    padding: 0 18px;
+    justify-content: center;
+    background-position: right 42%;
+    background-size: 51% auto;
+  }
+  .letter-cover::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(90deg, #781a1c 45%, transparent 73%);
+  }
+  .letter-print {
+    display: none;
+  }
+  .letter-imprint {
+    max-width: 170px;
+    font-size: 0.65rem;
+  }
+  .letter-folio {
+    padding: clamp(16px, 4.8vw, 24px);
+  }
+}
+@media (max-height: 630px) {
+  .welcome-letter-stage {
+    padding-top: max(48px, env(safe-area-inset-top));
+    padding-bottom: 10px;
+  }
+  .letter-page h1 {
+    font-size: 1.52rem;
+    margin-bottom: 0.65rem;
+  }
+  .letter-page p {
+    font-size: 0.95rem;
+    line-height: 1.43;
+    margin-bottom: 0.55rem;
+  }
+  .welcome-letter-details :is(dt, dd) {
+    padding-block: 0.32rem;
+  }
+  .letter-pagination {
+    padding-top: 0.35rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .welcome-letter-stage {
+    padding: 12px 54px 12px 14px;
+  }
+  .welcome-letter {
+    grid-template-columns: minmax(120px, 0.6fr) minmax(0, 1.4fr);
+    min-height: min(90dvh, 23rem);
+  }
+  .letter-cover,
+  .letter-folio {
+    padding: 12px;
+  }
+  .letter-imprint {
+    font-size: 0.58rem;
+    gap: 5px;
+  }
+  .welcome-letter-logo {
+    width: 32px;
+  }
+  .gate-invitation {
+    padding-top: 18px;
+    padding-bottom: 10px;
+  }
+  .gate-invitation h1 {
+    margin: 0.2rem 0;
+  }
+  .gate-open {
+    margin-top: 0.4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-letter-stage::after,
+  .welcome-letter,
+  .letter-page {
+    animation: none;
+  }
+  .petal-fall {
+    display: none;
+  }
+}
+
+/* Separate paper fibres from the architectural intaglio so neither darkens the type. */
+.letter-folio {
+  position: relative;
+  isolation: isolate;
+  background: #fffaf0;
+}
+.letter-folio::before,
+.letter-folio::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.letter-folio::before {
+  inset: 0;
+  background: url("/welcome/letter-paper.jpg") repeat;
+  opacity: 0.24;
+  mix-blend-mode: multiply;
+}
+.letter-folio::after {
+  inset: 0;
+  background: url("/welcome/gate-imprint.webp") right 12px bottom 65px / min(56%, 250px) auto
+    no-repeat;
+  opacity: 0.15;
+}
+.letter-page > :is(h1, p, dl) {
+  animation: letter-reading 0.78s ease-out backwards;
+}
+.letter-page > :nth-child(2) {
+  animation-delay: 0.32s;
+}
+.letter-page > :nth-child(3) {
+  animation-delay: 0.88s;
+}
+.letter-page > :nth-child(4) {
+  animation-delay: 1.55s;
+}
+@keyframes letter-reading {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The portrait plate has its own doorway, but uses the same hinged leaves.
+   Coordinates are registered to its 941 × 1672 painted master. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .gate-set {
+    perspective-origin: 50% min(94vw, 53%);
+  }
+  .gate-camera {
+    inset: auto 0;
+    translate: none;
+    top: min(0px, calc(27cqh - 48vw));
+    width: 100%;
+    height: 177.6833vw;
+    margin: 0;
+  }
+  .gate-camera::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 99.9%;
+    height: max(40dvh, 46vw);
+    background: #623732 url("/welcome/forecourt.jpg") center top / 100% 100% no-repeat;
+  }
+  .gate-frame {
+    clip-path: none;
+    transform: translateZ(1px);
+  }
+  .gate-sign {
+    display: none;
+  }
+  .gate-leaf,
+  .gate-reveal {
+    top: 40.28%;
+    height: 26.2%;
+  }
+  .gate-left {
+    left: 18.82%;
+    width: 31.22%;
+  }
+  .gate-right {
+    left: 50.04%;
+    width: 31.09%;
+  }
+  .gate-reveal-left {
+    left: 18.82%;
+  }
+  .gate-reveal-right {
+    right: 18.87%;
+  }
+  .gate-soffit,
+  .gate-sill {
+    left: 18.82%;
+    width: 62.31%;
+    height: 3.2%;
+  }
+  .gate-soffit {
+    top: 40.28%;
+  }
+  .gate-sill {
+    bottom: 33.52%;
+  }
+  .gate-invitation {
+    padding-top: 5dvh;
+    padding-bottom: max(4dvh, env(safe-area-inset-bottom), 16px);
+  }
+  .gate-invitation h1 {
+    font-size: clamp(1.45rem, min(6vw, 4.4dvh), 2.1rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .letter-page > :is(h1, p, dl),
+  .gate-open::before {
+    animation: none;
+  }
+  .gate-open,
+  .gate-invitation {
+    transition: none;
+  }
+}
