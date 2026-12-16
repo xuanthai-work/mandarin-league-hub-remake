@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ButtonSpinner } from "@/components/ui/button";
-import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
 import { toPng } from "html-to-image";
 import { supabase } from "@/integrations/supabase/client";
@@ -140,7 +139,6 @@ function MemberDashboard() {
   const [savingAvatar, setSavingAvatar] = useState(false);
   const avatarFileRef = useRef<HTMLInputElement>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [qr, setQr] = useState("");
   const [barcode, setBarcode] = useState("");
 
   useEffect(() => {
@@ -193,11 +191,6 @@ function MemberDashboard() {
     enabled: !!memberId,
     queryFn: async () => (await supabase.rpc("my_advisor_roles")).data ?? [],
   });
-  const pass = useQuery({
-    queryKey: ["my-pass", memberId],
-    enabled: !!memberId,
-    queryFn: async () => ((await supabase.rpc("my_pass")).data ?? [])[0] ?? null,
-  });
   /** Only fetched when the tier popup opens, so the card stays lightweight. */
   const history = useQuery({
     queryKey: ["my-points", memberId],
@@ -211,19 +204,6 @@ function MemberDashboard() {
           .order("created_at", { ascending: false })
       ).data ?? []) as PointTx[],
   });
-
-  useEffect(() => {
-    const t = pass.data?.pass_token;
-    if (!t) {
-      setQr("");
-      return;
-    }
-    QRCode.toDataURL(`https://member.themandarinleague.com/library-access?pass=${t}`, {
-      margin: 0,
-      width: 200,
-      errorCorrectionLevel: "M",
-    }).then(setQr);
-  }, [pass.data?.pass_token]);
 
   const [savedImg, setSavedImg] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -754,20 +734,6 @@ function MemberDashboard() {
                         </div>
                         <div className="flex h-full flex-col items-center justify-start gap-3 pb-0.5 pt-0.5 md:gap-4 md:pb-0 md:pt-0">
                           {avatarEl("h-[88px] w-[66px] md:h-[160px] md:w-[120px]")}
-                          {qr && (
-                            <button
-                              type="button"
-                              onClick={() => flipTo(true)}
-                              aria-label="Phóng to mã QR ở mặt sau"
-                              title="Phóng to mã QR ở mặt sau"
-                            >
-                              <img
-                                src={qr}
-                                alt={`QR ${m.member_code}`}
-                                className="h-10 w-10 rounded-[4px] border border-gold/60 bg-white p-1 md:h-20 md:w-20 md:rounded-lg md:p-2"
-                              />
-                            </button>
-                          )}
                         </div>
                       </div>
                     </div>
@@ -907,35 +873,6 @@ function MemberDashboard() {
                           </span>
                         </div>
                       </div>
-
-                      {/* 2.5 QR + auth token */}
-                      <div className="mt-2 flex w-full shrink-0 items-center justify-between gap-2 rounded-lg border border-gold/40 bg-white/80 px-2.5 py-2 shadow-2xs backdrop-blur-xs md:mt-4 md:px-4 md:py-3">
-                        {qr ? (
-                          <button
-                            type="button"
-                            onClick={() => flipTo(true)}
-                            aria-label="Phóng to mã QR ở mặt sau"
-                            title="Phóng to mã QR ở mặt sau"
-                            className="shrink-0"
-                          >
-                            <img
-                              src={qr}
-                              alt={`QR ${m.member_code}`}
-                              className="h-11 w-11 rounded-[3px] border border-gold/60 bg-white p-0.5 shadow-2xs md:h-16 md:w-16"
-                            />
-                          </button>
-                        ) : (
-                          <div className="h-11 w-11 shrink-0 md:h-16 md:w-16" />
-                        )}
-                        <div className="min-w-0 flex-1 text-right font-mono text-[8px] leading-tight text-muted-foreground md:text-[11px]">
-                          <p className="uppercase tracking-wider">AUTH TOKEN</p>
-                          <p className="truncate font-bold tracking-wider text-primary">
-                            {pass.data?.pass_token
-                              ? `SEC-TML-${pass.data.pass_token.slice(0, 6)}`
-                              : m.member_code}
-                          </p>
-                        </div>
-                      </div>
                     </div>
 
                     {/* 3. Footer + flip */}
@@ -999,58 +936,34 @@ function MemberDashboard() {
                     }}
                   />
                 </div>
-                <div
-                  className={`relative flex min-h-0 flex-1 items-center gap-3 px-3 py-2 md:gap-6 md:px-6 md:py-4 ${
-                    layout === "v" ? "flex-col justify-center" : "flex-row"
-                  }`}
-                >
-                  {qr ? (
-                    <img
-                      src={qr}
-                      alt={`QR ${m.member_code}`}
-                      className={`aspect-square shrink-0 rounded-lg border border-gold/60 bg-white p-1.5 md:p-2.5 ${
-                        layout === "v" ? "w-[62%]" : "h-full max-h-[150px] md:max-h-[220px]"
-                      }`}
-                    />
-                  ) : (
-                    <div className="grid aspect-square w-24 place-items-center rounded-lg border border-dashed border-gold/50 text-[9px] opacity-70 md:w-40 md:text-xs">
-                      Chưa có mã QR
-                    </div>
-                  )}
-                  <div
-                    className={`flex min-w-0 flex-col gap-1.5 md:gap-3 ${layout === "v" ? "items-center text-center" : "flex-1"}`}
-                  >
-                    <div>
-                      <p className="text-[7px] uppercase tracking-wider opacity-60 md:text-[11px]">
-                        Mã thành viên
-                      </p>
-                      <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-primary md:text-xl">
-                        {m.member_code}
-                      </p>
-                    </div>
-                    {barcode && (
-                      <img
-                        src={barcode}
-                        alt={`Mã vạch ${m.member_code}`}
-                        className="h-6 w-full max-w-[220px] bg-white px-1 py-0.5 md:h-12"
-                      />
-                    )}
-                    <button
-                      type="button"
-                      onClick={copyCode}
-                      className="inline-flex w-fit items-center gap-1 rounded-full border border-gold/60 bg-white/80 px-2 py-0.5 text-[8px] font-semibold text-primary-deep transition hover:bg-white md:gap-1.5 md:px-3 md:py-1 md:text-xs"
-                    >
-                      {copied ? (
-                        <Check className="h-2.5 w-2.5 md:h-3.5 md:w-3.5" />
-                      ) : (
-                        <Copy className="h-2.5 w-2.5 md:h-3.5 md:w-3.5" />
-                      )}
-                      {copied ? "Đã sao chép" : "Sao chép mã"}
-                    </button>
-                    <p className="text-[7px] leading-snug opacity-70 md:text-[11px]">
-                      Quét QR để mở thư viện số TML trên điện thoại.
+                <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-3 py-2 text-center md:gap-4 md:px-6 md:py-4">
+                  <div>
+                    <p className="text-[7px] uppercase tracking-wider opacity-60 md:text-[11px]">
+                      Mã thành viên
+                    </p>
+                    <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-primary md:text-xl">
+                      {m.member_code}
                     </p>
                   </div>
+                  {barcode && (
+                    <img
+                      src={barcode}
+                      alt={`Mã vạch ${m.member_code}`}
+                      className="h-6 w-full max-w-[220px] bg-white px-1 py-0.5 md:h-12"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={copyCode}
+                    className="inline-flex w-fit items-center gap-1 rounded-full border border-gold/60 bg-white/80 px-2 py-0.5 text-[8px] font-semibold text-primary-deep transition hover:bg-white md:gap-1.5 md:px-3 md:py-1 md:text-xs"
+                  >
+                    {copied ? (
+                      <Check className="h-2.5 w-2.5 md:h-3.5 md:w-3.5" />
+                    ) : (
+                      <Copy className="h-2.5 w-2.5 md:h-3.5 md:w-3.5" />
+                    )}
+                    {copied ? "Đã sao chép" : "Sao chép mã"}
+                  </button>
                 </div>
                 <div className="tml-pass-foot shrink-0 px-3 py-1 text-center text-[7px] leading-tight tracking-[0.06em] md:px-6 md:py-2 md:text-[11px]">
                   Bảo mật TML · Hỗ trợ kỹ thuật: Ban Công nghệ &amp; Hệ thống ·

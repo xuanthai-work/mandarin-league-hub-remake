@@ -8,8 +8,6 @@ import { routeAfterLogin } from "@/lib/portal";
 
 export const Route = createFileRoute("/login")({
   staticData: { sitemap: false },
-  validateSearch: (search: Record<string, unknown>): { next?: "library-access" } =>
-    search["next"] === "library-access" ? { next: "library-access" } : {},
   head: () => ({
     meta: [
       { title: "Cổng nội bộ | The Mandarin League" },
@@ -29,7 +27,6 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { next } = Route.useSearch();
   const [mode, setMode] = useState<"login" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -75,9 +72,7 @@ function LoginPage() {
           : "Tài khoản chưa được TML cấp quyền truy cập nội bộ.",
       );
     }
-    navigate({
-      to: next === "library-access" && dest !== "/change-password" ? "/library-access" : dest,
-    });
+    navigate({ to: dest });
   };
 
   const inp = "w-full rounded-lg border border-input bg-background px-4 py-3";

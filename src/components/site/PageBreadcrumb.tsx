@@ -25,8 +25,7 @@ export type CrumbTo =
   | "/verify/certificate"
   | "/teachers"
   | "/join"
-  | "/ai-tutor"
-  | "/library-access";
+  | "/ai-tutor";
 
 export type Crumb = { label: string; to?: CrumbTo };
 

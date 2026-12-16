@@ -122,7 +122,6 @@ const PORTAL_PREFIXES = [
   "/login",
   "/admin",
   "/member",
-  "/library-access",
   "/change-password",
   "/reset-password",
   "/auth",

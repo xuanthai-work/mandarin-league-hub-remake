@@ -86,11 +86,6 @@ export const DICT = {
     zh: "TML AI（小龙助手）",
     en: "TML AI (Xiaolong)",
   },
-  "footer.libraryAccess": {
-    vi: "Xác thực thẻ thư viện",
-    zh: "会员卡验证",
-    en: "Verify a library pass",
-  },
   "footer.communityTml": { vi: "Cộng đồng TML", zh: "TML 社区", en: "TML community" },
   "footer.partners": { vi: "Mạng lưới đối tác", zh: "合作网络", en: "Partner network" },
   "footer.online": { vi: "Hoạt động trực tuyến", zh: "线上运营", en: "Operating online" },

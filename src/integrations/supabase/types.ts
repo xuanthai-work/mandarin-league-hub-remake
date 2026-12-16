@@ -1328,76 +1328,6 @@ export type Database = {
           },
         ];
       };
-      member_library_sessions: {
-        Row: {
-          auth_session_id: string;
-          created_at: string;
-          expires_at: string;
-          id: string;
-          member_id: string;
-          pass_token_hash: string;
-          session_hash: string;
-          user_id: string;
-        };
-        Insert: {
-          auth_session_id: string;
-          created_at?: string;
-          expires_at?: string;
-          id?: string;
-          member_id: string;
-          pass_token_hash: string;
-          session_hash: string;
-          user_id: string;
-        };
-        Update: {
-          auth_session_id?: string;
-          created_at?: string;
-          expires_at?: string;
-          id?: string;
-          member_id?: string;
-          pass_token_hash?: string;
-          session_hash?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "member_library_sessions_member_id_fkey";
-            columns: ["member_id"];
-            isOneToOne: false;
-            referencedRelation: "members";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      member_passes: {
-        Row: {
-          member_id: string;
-          pass_status: string;
-          pass_token: string;
-          pass_updated_at: string;
-        };
-        Insert: {
-          member_id: string;
-          pass_status?: string;
-          pass_token?: string;
-          pass_updated_at?: string;
-        };
-        Update: {
-          member_id?: string;
-          pass_status?: string;
-          pass_token?: string;
-          pass_updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "member_passes_member_id_fkey";
-            columns: ["member_id"];
-            isOneToOne: true;
-            referencedRelation: "members";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       member_permission_grants: {
         Row: {
           action: string;
@@ -2496,10 +2426,6 @@ export type Database = {
         Returns: string;
       };
       delete_task: { Args: { _task: string }; Returns: undefined };
-      has_member_library_access: {
-        Args: { _session: string };
-        Returns: boolean;
-      };
       has_perm: { Args: { _action: string; _dept?: string }; Returns: boolean };
       has_role: {
         Args: {
@@ -2588,14 +2514,6 @@ export type Database = {
         Returns: { google_email: string; linked_at: string }[];
       };
       my_member_id: { Args: never; Returns: string };
-      my_pass: {
-        Args: never;
-        Returns: {
-          pass_status: string;
-          pass_token: string;
-          pass_updated_at: string;
-        }[];
-      };
       my_permissions: { Args: never; Returns: Json };
       my_task_streak: {
         Args: never;
@@ -2666,7 +2584,6 @@ export type Database = {
         Args: { _approve: boolean; _note: string; _task: string };
         Returns: undefined;
       };
-      rotate_member_pass: { Args: { _member: string }; Returns: undefined };
       set_application_status: {
         Args: { _app: string; _note: string; _status: string };
         Returns: undefined;
@@ -2765,13 +2682,6 @@ export type Database = {
           total_score: number;
           verify_token: string;
           writing_score: number;
-        }[];
-      };
-      verify_member_library_pass: {
-        Args: { _pass: string };
-        Returns: {
-          expires_at: string;
-          session_token: string;
         }[];
       };
     };

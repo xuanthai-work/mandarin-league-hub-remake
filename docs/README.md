@@ -351,6 +351,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-264-ADMIN-PAGE-FADE`                                          | Fade khi chuyển trang admin                                                                            | 2026-12-16     | **PASS** | [task-ge-264-admin-page-fade.md](tasks/task-ge-264-admin-page-fade.md)                                                                                   |
 | `TASK-GE-265-SIDEBAR-INDICATOR`                                        | Nền đánh dấu trượt ở sidebar                                                                           | 2026-12-16     | **PASS** | [task-ge-265-sidebar-indicator.md](tasks/task-ge-265-sidebar-indicator.md)                                                                               |
 | `TASK-GE-266-CARD-MOTION`                                              | Card hiện lần lượt và phản hồi khi nhấn                                                                | 2026-12-16     | **PASS** | [task-ge-266-card-motion.md](tasks/task-ge-266-card-motion.md)                                                                                           |
+| `TASK-GE-267-REMOVE-LIBRARY-QR`                                        | Gỡ luồng Thư viện và QR trên thẻ                                                                       | 2026-12-16     | **PASS** | [task-ge-267-remove-library-qr.md](tasks/task-ge-267-remove-library-qr.md)                                                                               |
 
 ---
 

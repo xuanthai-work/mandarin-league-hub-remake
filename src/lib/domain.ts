@@ -26,7 +26,6 @@ const JOIN_PATHS = ["/join"];
 const MEMBER_PATHS = [
   "/login",
   "/member",
-  "/library-access",
   "/admin",
   "/change-password",
   "/reset-password",

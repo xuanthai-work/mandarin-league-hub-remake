@@ -13,7 +13,7 @@ web
    - Quản trị các khóa học HSK, phân công giảng viên, quản lý quyền lợi thành viên và theo dõi điểm cống hiến.
 2. **Thành Viên Nội Bộ TML (Members)**:
    - Xem và tương tác với thẻ thành viên thông minh (Smart Pass 3D Flip Card với dấu ấn watermark theo hạng).
-   - Nhận nhiệm vụ, theo dõi điểm cống hiến cá nhân, khai thác thư viện tài nguyên và sử dụng quyền lợi nội bộ.
+   - Nhận nhiệm vụ, theo dõi điểm cống hiến cá nhân và sử dụng quyền lợi nội bộ.
 3. **Ứng Viên & Học Viên Tiếng Trung (Public Applicants & Students)**:
    - Nộp hồ sơ ứng tuyển theo đợt tuyển dụng, đăng ký các khóa học HSK 1–6 và các hoạt động ngoại khóa.
    - Tra cứu chứng chỉ, kết quả thi HSK công khai với mã xác thực QR.
@@ -45,7 +45,7 @@ Mandarin League Hub không phải là một dashboard mẫu thông thường (ge
 - **Đa cổng truy cập (Multi-portal Architecture)**:
   - Cổng Chính (Main Portal): Tin tức, Khóa học, Hoạt động, Tra cứu.
   - Cổng Tuyển Dụng (Join Portal): Nộp đơn, xem kết quả phỏng vấn.
-  - Cổng Thành Viên (Member Portal): Thẻ Smart Pass, Thư viện, Điểm số, Quyền lợi.
+  - Cổng Thành Viên (Member Portal): Thẻ Smart Pass, Điểm số, Quyền lợi.
   - Cổng Quản Trị (Admin Portal): Điều hành tập trung mọi phân hệ.
 
 ## Capabilities and Constraints

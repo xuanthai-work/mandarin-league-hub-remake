@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { useState, useMemo } from "react";
 import { AnimatePresence } from "motion/react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import { Check, Copy, Download, KeyRound, Plus, QrCode, Search, Trash2 } from "lucide-react";
+import { Check, Copy, Download, KeyRound, Plus, Search, Trash2 } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -261,12 +261,11 @@ function AccountStatusCell({
 /** Shared fixed column widths so every department table lines up as one pixel-perfect grid (Total: 1050px). */
 const MEMBER_COLS: AdminColumn[] = [
   { key: "code", label: "Mã thành viên", className: "w-[135px]" },
-  { key: "name", label: "Họ tên", className: "w-[195px]" },
-  { key: "account", label: "Tài khoản & Trạng thái", className: "w-[210px] pr-1.5" },
-  { key: "position", label: "Chức vụ", className: "w-[180px] pl-1.5" },
+  { key: "name", label: "Họ tên", className: "w-[255px]" },
+  { key: "account", label: "Tài khoản & Trạng thái", className: "w-[250px] pr-1.5" },
+  { key: "position", label: "Chức vụ", className: "w-[230px] pl-1.5" },
   { key: "joined", label: "Ngày gia nhập", className: "w-[115px]" },
   { key: "points", label: "Điểm", className: "w-[65px]" },
-  { key: "actions", label: "Thao tác", className: "w-[150px]" },
 ];
 
 /** One department's members in their own table; the group header replaces a "Ban" column. */
@@ -276,18 +275,14 @@ function DepartmentSection({
   avatarMap,
   showAccounts,
   canGrant,
-  canRotate,
   onOpen,
-  onRotate,
 }: {
   deptId: string;
   members: MemberRow[];
   avatarMap: Map<string, string> | undefined;
   showAccounts: boolean;
   canGrant: (m: MemberRow) => boolean;
-  canRotate: boolean;
   onOpen: (m: MemberRow) => void;
-  onRotate: (m: MemberRow) => void;
 }) {
   const [tableBodyRef] = useAutoAnimate<HTMLTableSectionElement>();
   return (
@@ -341,23 +336,6 @@ function DepartmentSection({
             </td>
             <td className="whitespace-nowrap p-3 text-muted-foreground">{fmt(m.joined_on)}</td>
             <td className="p-3 font-mono tabular-nums">{m.contribution_points}</td>
-            <td className="p-3">
-              {canRotate && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="admin-sm"
-                  onClick={() => onRotate(m)}
-                  className="group [&_svg]:size-3.5"
-                >
-                  <QrCode
-                    aria-hidden
-                    className="transition-transform duration-300 group-hover:rotate-45"
-                  />
-                  Làm mới mã QR
-                </Button>
-              )}
-            </td>
           </AdminTableRow>
         ))}
       </AdminTable>
@@ -395,18 +373,6 @@ function MembersPage() {
     qc.invalidateQueries({ queryKey: ["admin-members"] });
     // A newly granted account makes the member assignable, so the task pickers must refetch too.
     qc.invalidateQueries({ queryKey: ["task-members"] });
-  };
-
-  const rotate = async (m: MemberRow) => {
-    const ok = await confirm({
-      title: "Làm mới mã QR?",
-      description: `Mã QR hiện tại của ${m.full_name} sẽ không dùng được nữa. Thành viên cần dùng mã mới trên thẻ.`,
-      confirmLabel: "Làm mới mã QR",
-    });
-    if (!ok) return;
-    const { error } = await supabase.rpc("rotate_member_pass", { _member: m.id });
-    if (error) toast.error(error.message);
-    else toast.success("Đã cấp mã QR mới");
   };
 
   const { data, isLoading } = useQuery({
@@ -638,9 +604,7 @@ function MembersPage() {
                   isAdmin: false,
                 })
               }
-              canRotate={isAdmin}
               onOpen={open}
-              onRotate={rotate}
             />
           ))}
         </div>
@@ -667,7 +631,6 @@ function MembersPage() {
               ACCOUNT_DEPTS.map((d) => d.id),
             )}
             assignable={(positions) => assignablePositions(perms, me, positions)}
-            onRotate={rotate}
             confirm={confirm}
             onClose={() => setSelId(null)}
             onChanged={refresh}
@@ -701,7 +664,6 @@ function MemberDrawer({
   canViewPermissions,
   deptOptions,
   assignable,
-  onRotate,
   confirm,
   onClose,
   onChanged,
@@ -716,7 +678,6 @@ function MemberDrawer({
   canViewPermissions: boolean;
   deptOptions: string[];
   assignable: (positions: readonly string[]) => string[];
-  onRotate: (m: MemberRow) => void;
   confirm: ReturnType<typeof useConfirm>["confirm"];
   onClose: () => void;
   onChanged: () => void;
@@ -994,21 +955,6 @@ function MemberDrawer({
               </span>
             )}
           </h3>
-          {isAdmin && (
-            <Button
-              type="button"
-              variant="outline"
-              size="admin-sm"
-              onClick={() => onRotate(m)}
-              className="group [&_svg]:size-3.5"
-            >
-              <QrCode
-                aria-hidden
-                className="transition-transform duration-300 group-hover:rotate-45"
-              />
-              Làm mới mã QR
-            </Button>
-          )}
         </div>
         <div className="grid grid-cols-3 gap-2">
           {statusOptions.map((o) => {
