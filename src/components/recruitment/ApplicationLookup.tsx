@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Recaptcha, type RecaptchaHandle } from "@/components/Recaptcha";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Loader2, Search } from "lucide-react";
+import { AlertTriangle, Search } from "lucide-react";
+import { ButtonSpinner } from "@/components/ui/button";
 import { lookupApplication, type LookupResult } from "@/lib/application-lookup.functions";
 import { APP_STATUS } from "@/lib/recruitment";
 
@@ -70,10 +71,10 @@ export function ApplicationLookup({ initial = "" }: { initial?: string }) {
         />
         <button
           disabled={busy}
+          aria-busy={busy || undefined}
           className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Tra
-          cứu hồ sơ
+          {busy ? <ButtonSpinner /> : <Search className="h-4 w-4" />} Tra cứu hồ sơ
         </button>
       </form>
       <div className="mt-3">

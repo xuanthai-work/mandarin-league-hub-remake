@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink } from "lucide-react";
+import { ButtonSpinner } from "@/components/ui/button";
 import { Recaptcha, type RecaptchaHandle } from "@/components/Recaptcha";
 import { submitActivityRegistration } from "@/lib/activities.functions";
 import { liveStatus, registrationOpen, type ActivityRow } from "@/lib/activities";
@@ -132,8 +133,10 @@ export function ActivityRegisterBox({ a }: { a: ActivityRow }) {
       {err && <p className="text-xs text-destructive">{err}</p>}
       <button
         disabled={busy}
-        className="w-full rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground disabled:opacity-60"
+        aria-busy={busy || undefined}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 font-semibold text-primary-foreground disabled:opacity-60"
       >
+        {busy && <ButtonSpinner />}
         {busy ? tr("Đang gửi…") : tr("Gửi đăng ký")}
       </button>
     </form>

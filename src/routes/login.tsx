@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Lock, Mail } from "lucide-react";
+import { ButtonSpinner } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { isResetSendFailure } from "@/lib/password-reset";
 import { routeAfterLogin } from "@/lib/portal";
@@ -122,9 +123,16 @@ function LoginPage() {
           {info && <p className="text-sm text-success">{info}</p>}
           <button
             disabled={busy}
+            aria-busy={busy || undefined}
             className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground disabled:opacity-60"
           >
-            {mode === "login" ? <Lock className="h-4 w-4" /> : <Mail className="h-4 w-4" />}
+            {busy ? (
+              <ButtonSpinner />
+            ) : mode === "login" ? (
+              <Lock className="h-4 w-4" />
+            ) : (
+              <Mail className="h-4 w-4" />
+            )}
             {busy ? "Đang xử lý…" : mode === "login" ? "Đăng nhập" : "Gửi liên kết đặt lại"}
           </button>
         </form>

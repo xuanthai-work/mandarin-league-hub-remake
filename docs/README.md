@@ -344,6 +344,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-257-WELCOME-CLEANUP`                                          | Dọn CSS cũ và cấu trúc file trang /welcome                                                             | 2026-12-16     | **PASS** | [task-ge-257-welcome-cleanup.md](tasks/task-ge-257-welcome-cleanup.md)                                                                                   |
 | `TASK-GE-258-REDUCED-MOTION`                                           | Hiệu ứng tôn trọng chế độ giảm chuyển động                                                             | 2026-12-16     | **PASS** | [task-ge-258-reduced-motion.md](tasks/task-ge-258-reduced-motion.md)                                                                                     |
 | `TASK-GE-259-BUTTON-LOADING`                                           | Trạng thái loading thống nhất cho Button                                                               | 2026-12-16     | **PASS** | [task-ge-259-button-loading.md](tasks/task-ge-259-button-loading.md)                                                                                     |
+| `TASK-GE-260-PUBLIC-BUTTON-LOADING`                                    | Spinner loading cho nút ở form công khai                                                               | 2026-12-16     | **PASS** | [task-ge-260-public-button-loading.md](tasks/task-ge-260-public-button-loading.md)                                                                       |
 
 ---
 

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Copy, X } from "lucide-react";
 import { toast } from "sonner";
+import { ButtonSpinner } from "@/components/ui/button";
 import { submitEnrollment } from "@/lib/courses.functions";
 import { Recaptcha, type RecaptchaHandle } from "@/components/Recaptcha";
 import { useTr } from "@/lib/i18n";
@@ -169,8 +170,10 @@ export function EnrollmentForm({ level, onClose, courseId, classId }: Enrollment
       </div>
       <button
         disabled={busy}
-        className="w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-60"
+        aria-busy={busy || undefined}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-60"
       >
+        {busy && <ButtonSpinner />}
         {busy ? tr("Đang gửi…") : tr("Gửi đăng ký")}
       </button>
       <p className="text-center text-xs text-muted-foreground">

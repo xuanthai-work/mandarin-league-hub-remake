@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { KeyRound } from "lucide-react";
+import { ButtonSpinner } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 
 /** Sets a new password for the current session, then clears the first-login flag. */
@@ -90,9 +91,11 @@ export function NewPasswordForm({
       {err && <p className="text-sm text-destructive">{err}</p>}
       <button
         disabled={busy}
+        aria-busy={busy || undefined}
         className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground disabled:opacity-60"
       >
-        <KeyRound className="h-4 w-4" /> {busy ? "Đang lưu…" : "Lưu mật khẩu mới"}
+        {busy ? <ButtonSpinner /> : <KeyRound className="h-4 w-4" />}{" "}
+        {busy ? "Đang lưu…" : "Lưu mật khẩu mới"}
       </button>
     </form>
   );

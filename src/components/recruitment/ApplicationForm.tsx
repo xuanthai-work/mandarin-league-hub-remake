@@ -3,6 +3,7 @@ import { Recaptcha, type RecaptchaHandle } from "@/components/Recaptcha";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Clock, Loader2, Upload } from "lucide-react";
+import { ButtonSpinner } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { createApplicationUpload, submitApplication } from "@/lib/recruitment.functions";
 import {
@@ -676,9 +677,10 @@ export function ApplicationForm({
             type="button"
             onClick={send}
             disabled={!!busy}
+            aria-busy={busy === "send" || undefined}
             className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-60"
           >
-            {busy === "send" && <Loader2 className="h-4 w-4 animate-spin" />}Gửi hồ sơ
+            {busy === "send" && <ButtonSpinner />}Gửi hồ sơ
           </button>
         )}
       </div>

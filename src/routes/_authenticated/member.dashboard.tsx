@@ -7,7 +7,6 @@ import {
   Copy,
   Download,
   LayoutGrid,
-  Loader2,
   LogOut,
   Nfc,
   RotateCcw,
@@ -15,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ButtonSpinner } from "@/components/ui/button";
 import QRCode from "qrcode";
 import JsBarcode from "jsbarcode";
 import { toPng } from "html-to-image";
@@ -1067,14 +1067,11 @@ function MemberDashboard() {
             type="button"
             onClick={downloadCard}
             disabled={exporting}
+            aria-busy={exporting || undefined}
             className={`${dockItem} disabled:pointer-events-none disabled:opacity-50`}
             title="Tải thẻ ảnh"
           >
-            {exporting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="h-4 w-4" />
-            )}
+            {exporting ? <ButtonSpinner /> : <Download className="h-4 w-4" />}
             Tải thẻ
           </button>
           <Link to="/admin" className={dockItem}>

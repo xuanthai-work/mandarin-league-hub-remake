@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Loader2, Sparkles, Send, BookOpen } from "lucide-react";
+import { Sparkles, Send, BookOpen } from "lucide-react";
+import { ButtonSpinner } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { generateOnboardingPlan, type OnboardingPlan } from "@/lib/onboarding.functions";
 
@@ -137,10 +138,11 @@ export function OnboardingPlans({ peers, canManage }: { peers: Peer[]; canManage
           </div>
           <button
             disabled={busy}
+            aria-busy={busy || undefined}
             onClick={submit}
             className="mt-3 inline-flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-semibold text-primary-deep disabled:opacity-60"
           >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            {busy ? <ButtonSpinner /> : <Sparkles className="h-4 w-4" />}
             {busy ? "AI đang soạn…" : "Tạo lộ trình bằng AI"}
           </button>
         </div>

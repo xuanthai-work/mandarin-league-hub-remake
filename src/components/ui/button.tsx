@@ -45,6 +45,19 @@ const buttonVariants = cva(
   },
 );
 
+function ButtonSpinner({ className }: { className?: string }) {
+  return (
+    <Loader2
+      aria-hidden
+      data-slot="spinner"
+      className={cn(
+        "h-4 w-4 shrink-0 animate-spin motion-reduce:[animation-duration:2s]",
+        className,
+      )}
+    />
+  );
+}
+
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
@@ -71,11 +84,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {isLoading ? (
           <>
-            <Loader2
-              aria-hidden
-              data-slot="spinner"
-              className="animate-spin motion-reduce:[animation-duration:2s]"
-            />
+            <ButtonSpinner />
             {children}
           </>
         ) : (
@@ -87,4 +96,4 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 );
 Button.displayName = "Button";
 
-export { Button, buttonVariants };
+export { Button, ButtonSpinner, buttonVariants };
