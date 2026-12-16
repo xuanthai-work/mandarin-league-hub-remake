@@ -38,7 +38,11 @@ type Props = {
 function ScopePill({ meta, row }: { meta: ActionMeta; row: MemberPermissionRow }) {
   const scoped = meta.scoped;
   return (
-    <StatusPill dot={false} tone={scoped ? (row.scope === "all" ? "info" : "warning") : "info"}>
+    <StatusPill
+      dot={false}
+      tone={scoped ? (row.scope === "all" ? "info" : "warning") : "info"}
+      className="max-w-full whitespace-normal! rounded-lg! text-left"
+    >
       {scoped ? `${meta.label} · ${scopeLabel(row.scope as PermissionScope, true)}` : meta.label}
     </StatusPill>
   );
