@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type React from "react";
 import {
   Check,
@@ -36,6 +36,7 @@ import { AvatarLightbox } from "@/components/portal/AvatarLightbox";
 import { PendingTasksReminder } from "@/components/portal/PendingTasksDialog";
 import { mainHomeUrl } from "@/lib/domain";
 import { clearPendingTasksSeen } from "@/lib/pending-tasks-reminder";
+import { VERTICAL_PASS_WIDTH, verticalPassScale } from "@/lib/pass-scale";
 
 export const Route = createFileRoute("/_authenticated/member/dashboard")({
   staticData: { sitemap: false },
@@ -209,6 +210,22 @@ function MemberDashboard() {
   const [exporting, setExporting] = useState(false);
   const [layout, setLayout] = useState<"h" | "v">("h");
   const [err, setErr] = useState("");
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const [vScale, setVScale] = useState(1);
+
+  useLayoutEffect(() => {
+    if (layout !== "v") return;
+    const measure = () => {
+      const scene = sceneRef.current;
+      if (!scene) return;
+      const availW = scene.clientWidth;
+      const availH = window.innerHeight - (scene.getBoundingClientRect().top + window.scrollY) - 72;
+      setVScale(verticalPassScale(availW, availH));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [layout, me.data?.member]);
 
   useEffect(() => {
     if (me.data?.account?.must_change_password) navigate({ to: "/change-password", replace: true });
@@ -368,16 +385,16 @@ function MemberDashboard() {
       onClick={() => setTierOpen(true)}
       title="Xem cấp bậc, điểm & quyền lợi"
       aria-label={`Xem cấp bậc ${tier.label}, điểm và quyền lợi`}
-      className="group/tier inline-flex items-center gap-1 md:gap-1.5"
+      className={`group/tier inline-flex items-center gap-1 ${layout === "v" ? "" : "md:gap-1.5"}`}
     >
       <span
         key={tier.key}
-        className="tml-pass-pop inline-flex transition group-hover/tier:scale-110 group-active/tier:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] md:[&_svg]:h-8 md:[&_svg]:w-8"
+        className={`tml-pass-pop inline-flex transition group-hover/tier:scale-110 group-active/tier:scale-95 [&_svg]:h-[17px] [&_svg]:w-[17px] ${layout === "v" ? "" : "md:[&_svg]:h-8 md:[&_svg]:w-8"}`}
       >
         <TierBadge tierKey={tone === "black" ? "leader" : tier.key} size={22} />
       </span>
       <span
-        className={`inline-block rounded-full border px-1.5 py-0 text-[8px] font-semibold md:px-1.5 md:py-0.5 md:text-[13px] ${tier.className}`}
+        className={`inline-block rounded-full border px-1.5 py-0 text-[8px] font-semibold ${layout === "v" ? "" : "md:px-1.5 md:py-0.5 md:text-[13px]"} ${tier.className}`}
       >
         {tier.label}
       </span>
@@ -485,7 +502,7 @@ function MemberDashboard() {
         }),
       );
       await nextFrame();
-      const ratio = Math.min(2.5, Math.max(2, window.devicePixelRatio || 2));
+      const ratio = layout === "v" ? 3 : Math.min(2.5, Math.max(2, window.devicePixelRatio || 2));
       let url = "";
       try {
         // First pass only warms up Safari (images/fonts); its output is discarded.
@@ -533,12 +550,12 @@ function MemberDashboard() {
   };
 
   const dockItem =
-    "inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-white/80 transition hover:bg-white/10 hover:text-white";
+    "inline-flex items-center gap-1.5 rounded-full px-2 py-2 text-xs font-semibold text-white/80 transition hover:bg-white/10 hover:text-white sm:px-3";
   const labelCls = "text-[7px] uppercase tracking-wider opacity-60 md:text-[11px]";
 
   return (
     <div className="portal-ai min-h-screen overflow-x-clip">
-      <div className="mx-auto max-w-3xl px-4 py-8">
+      <div className={`mx-auto max-w-3xl px-4 ${layout === "v" ? "py-3" : "py-8"}`}>
         <div className="flex items-center justify-center gap-2 text-center text-xl font-bold portal-ink sm:text-2xl">
           <img
             src="/logo.svg"
@@ -577,7 +594,7 @@ function MemberDashboard() {
         )}
 
         {/* ===== Card layout toggle ===== */}
-        <div className="mt-6 flex justify-center">
+        <div className={`${layout === "v" ? "mt-3" : "mt-6"} flex justify-center`}>
           <div className="inline-flex rounded-full border border-gold/40 p-0.5 text-xs">
             <button
               type="button"
@@ -603,13 +620,17 @@ function MemberDashboard() {
         </div>
 
         {/* ===== The pass: ID-1 flip card ===== */}
-        <div className="flip-scene mt-4 flex w-full min-w-0 justify-center">
+        <div
+          ref={sceneRef}
+          className={`flip-scene ${layout === "v" ? "mt-2" : "mt-4"} flex w-full min-w-0 justify-center`}
+        >
           <div
             className={
               layout === "v"
-                ? "w-full min-w-0 max-w-[min(24rem,calc(100vw-2rem))] md:max-w-[36rem]"
+                ? "shrink-0"
                 : "w-full min-w-0 max-w-[min(26rem,calc(100vw-2rem))] md:max-w-[40rem]"
             }
+            style={layout === "v" ? { width: VERTICAL_PASS_WIDTH, zoom: vScale } : undefined}
           >
             <div
               ref={flipRef}
@@ -759,19 +780,19 @@ function MemberDashboard() {
                     />
 
                     {/* 1. Royal header */}
-                    <div className="tml-vhead relative z-20 flex shrink-0 items-center justify-between gap-2 px-4 py-3 md:px-6 md:py-4">
+                    <div className="tml-vhead relative z-20 flex shrink-0 items-center justify-between gap-2 px-4 py-3">
                       <div className="min-w-0 leading-tight">
-                        <p className="font-serif text-[13px] font-bold tracking-wide text-gold md:text-[18px]">
+                        <p className="font-serif text-[13px] font-bold tracking-wide text-gold">
                           普通话联盟
                         </p>
-                        <p className="text-[8.5px] font-bold tracking-wider text-primary-foreground md:text-[12px]">
+                        <p className="text-[8.5px] font-bold tracking-wider text-primary-foreground">
                           THE MANDARIN LEAGUE
                         </p>
-                        <p className="text-[7px] tracking-[0.1em] text-gold md:text-[10px]">
+                        <p className="text-[7px] tracking-[0.1em] text-gold">
                           会员证 · THẺ THÀNH VIÊN
                         </p>
                       </div>
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-gold bg-white p-0.5 shadow-sm md:h-14 md:w-14">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-gold bg-white p-0.5 shadow-sm">
                         <img
                           src="/logo.svg"
                           alt="TML"
@@ -781,7 +802,7 @@ function MemberDashboard() {
                     </div>
 
                     {/* 2. Compact body */}
-                    <div className="relative z-20 flex min-h-0 flex-1 flex-col items-center px-3.5 pb-1 pt-1 text-center md:px-6 md:pb-2 md:pt-2">
+                    <div className="relative z-20 flex min-h-0 flex-1 flex-col items-center px-3.5 pb-1 pt-1 text-center">
                       <div
                         aria-hidden
                         className="pointer-events-none absolute inset-0 flex items-center justify-center"
@@ -792,17 +813,17 @@ function MemberDashboard() {
 
                       {/* 2.1 Portrait */}
                       <div className="relative flex w-full shrink-0 justify-center">
-                        {avatarEl("w-[40%] max-w-[132px] aspect-[3/4] md:max-w-[190px]")}
+                        {avatarEl("w-[40%] max-w-[132px] aspect-[3/4]")}
                       </div>
 
                       {/* 2.2 Name + title */}
-                      <div className="mt-2 w-full shrink-0 md:mt-4">
+                      <div className="mt-2 w-full shrink-0">
                         <div className="flex w-full items-center justify-center px-4">
-                          <span className="block truncate text-center text-[19px] font-bold uppercase leading-[1.3] tracking-tight text-primary md:text-[27px]">
+                          <span className="line-clamp-2 break-words text-center text-[19px] font-bold uppercase leading-[1.45] tracking-tight text-primary">
                             {m.full_name}
                           </span>
                         </div>
-                        <p className="text-[8px] font-semibold uppercase tracking-wider md:text-[11px]">
+                        <p className="text-[8px] font-semibold uppercase tracking-wider">
                           <span className="opacity-60">OFFICIAL MEMBER PASS · </span>
                           <span
                             className={
@@ -817,10 +838,10 @@ function MemberDashboard() {
                       </div>
 
                       {/* 2.3 Smart chip module */}
-                      <div className="mt-2 flex w-full shrink-0 items-center justify-between rounded-lg border border-gold/40 bg-white/80 px-2.5 py-2 text-[9px] shadow-2xs backdrop-blur-xs md:mt-4 md:px-4 md:py-3 md:text-[12px]">
-                        <div className="flex items-center gap-2 md:gap-3">
-                          <SmartChip className="h-6 w-8 md:h-9 md:w-11" />
-                          <Nfc className="h-4 w-4 opacity-60 md:h-5 md:w-5" />
+                      <div className="mt-2 flex w-full shrink-0 items-center justify-between rounded-lg border border-gold/40 bg-white/80 px-2.5 py-2 text-[9px] shadow-2xs backdrop-blur-xs">
+                        <div className="flex items-center gap-2">
+                          <SmartChip className="h-6 w-8" />
+                          <Nfc className="h-4 w-4 opacity-60" />
                         </div>
                         <div className="text-right leading-tight">
                           <button
@@ -832,40 +853,40 @@ function MemberDashboard() {
                           >
                             {m.member_code}
                           </button>
-                          <span className="font-mono text-[7.5px] uppercase text-muted-foreground md:text-[10px]">
+                          <span className="font-mono text-[7.5px] uppercase text-muted-foreground">
                             VALID: ID-1 PASS
                           </span>
                         </div>
                       </div>
 
                       {/* 2.4 2x2 info grid */}
-                      <div className="mt-2 grid w-full min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2 text-left text-[11px] leading-tight md:mt-4 md:gap-3 md:text-[14px]">
-                        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-lg border border-gold/40 bg-white/80 px-2 py-1.5 shadow-2xs backdrop-blur-xs md:px-3 md:py-2.5">
-                          <span className="block text-[9px] font-semibold uppercase tracking-wider text-muted-foreground md:text-[11px]">
+                      <div className="mt-2 grid w-full min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2 text-left text-[11px] leading-tight">
+                        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-lg border border-gold/40 bg-white/80 px-2 py-1.5 shadow-2xs backdrop-blur-xs">
+                          <span className="block text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
                             部门 · BAN
                           </span>
-                          <span className="block max-w-full truncate font-bold text-foreground">
+                          <span className="line-clamp-3 break-words font-bold text-foreground">
                             {deptLabel}
                           </span>
                         </div>
-                        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-lg border border-gold/40 bg-white/80 px-2 py-1.5 shadow-2xs backdrop-blur-xs md:px-3 md:py-2.5">
-                          <span className="block text-[9px] font-semibold uppercase tracking-wider text-muted-foreground md:text-[11px]">
+                        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-lg border border-gold/40 bg-white/80 px-2 py-1.5 shadow-2xs backdrop-blur-xs">
+                          <span className="block text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
                             职务 · CHỨC VỤ
                           </span>
-                          <span className="block max-w-full truncate font-bold text-foreground">
+                          <span className="line-clamp-3 break-words font-bold text-foreground">
                             {posLabel}
                           </span>
                         </div>
-                        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-lg border border-gold/40 bg-white/80 px-2 py-1.5 shadow-2xs backdrop-blur-xs md:px-3 md:py-2.5">
-                          <span className="block text-[9px] font-semibold uppercase tracking-wider text-muted-foreground md:text-[11px]">
+                        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-lg border border-gold/40 bg-white/80 px-2 py-1.5 shadow-2xs backdrop-blur-xs">
+                          <span className="block text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
                             等级 · CẤP BẬC
                           </span>
-                          <span className="flex items-center gap-1 truncate font-bold text-primary md:gap-1.5">
+                          <span className="flex items-center gap-1 font-bold text-primary">
                             {tierEl}
                           </span>
                         </div>
-                        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-lg border border-gold/40 bg-white/80 px-2 py-1.5 shadow-2xs backdrop-blur-xs md:px-3 md:py-2.5">
-                          <span className="block text-[9px] font-semibold uppercase tracking-wider text-muted-foreground md:text-[11px]">
+                        <div className="flex min-w-0 flex-col justify-center gap-1 rounded-lg border border-gold/40 bg-white/80 px-2 py-1.5 shadow-2xs backdrop-blur-xs">
+                          <span className="block text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
                             入会 · GIA NHẬP
                           </span>
                           <span className="block font-mono font-bold text-foreground">
@@ -876,16 +897,16 @@ function MemberDashboard() {
                     </div>
 
                     {/* 3. Footer + flip */}
-                    <div className="tml-pass-foot relative z-20 flex shrink-0 items-center justify-between gap-2 px-3.5 py-1.5 text-[7px] tracking-[0.08em] md:px-6 md:py-2 md:text-[11px]">
+                    <div className="tml-pass-foot relative z-20 flex shrink-0 items-center justify-between gap-2 px-3.5 py-1.5 text-[7px] tracking-[0.08em]">
                       <span className="truncate">THE MANDARIN LEAGUE · VERIFIED</span>
                       <button
                         type="button"
                         onClick={() => flipTo(true)}
                         aria-label="Xem mặt sau thẻ"
                         title="Xem mặt sau thẻ"
-                        className="inline-flex shrink-0 items-center justify-center rounded-full border border-gold/60 bg-white/80 p-1 text-primary-deep shadow-sm transition hover:scale-105 hover:bg-white md:p-1.5"
+                        className="inline-flex shrink-0 items-center justify-center rounded-full border border-gold/60 bg-white/80 p-1 text-primary-deep shadow-sm transition hover:scale-105 hover:bg-white"
                       >
-                        <RotateCw className="h-3.5 w-3.5 md:h-5 md:w-5" />
+                        <RotateCw className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </>
@@ -906,29 +927,37 @@ function MemberDashboard() {
                   className="tml-pass-glow pointer-events-none absolute inset-0 rounded-[18px] ring-1 ring-inset ring-gold/40"
                 />
                 {drumWatermarkBack}
-                <div className="h-8 w-full shrink-0 border-y border-gold/30 bg-neutral-900 shadow-inner md:h-14" />
-                <div className="relative flex shrink-0 items-center justify-between gap-2 px-3 pt-1.5 md:px-6 md:pt-3">
+                <div
+                  className={`h-8 w-full shrink-0 border-y border-gold/30 bg-neutral-900 shadow-inner ${layout === "v" ? "" : "md:h-14"}`}
+                />
+                <div
+                  className={`relative flex shrink-0 items-center justify-between gap-2 px-3 pt-1.5 ${layout === "v" ? "" : "md:px-6 md:pt-3"}`}
+                >
                   <button
                     type="button"
                     onClick={() => flipTo(false)}
                     aria-label="Quay lại mặt trước"
                     title="Quay lại mặt trước"
-                    className="relative z-10 rounded-full border border-gold/50 bg-white/80 p-1 text-primary-deep transition hover:bg-white md:p-1.5"
+                    className={`relative z-10 rounded-full border border-gold/50 bg-white/80 p-1 text-primary-deep transition hover:bg-white ${layout === "v" ? "" : "md:p-1.5"}`}
                   >
-                    <RotateCcw className="h-3 w-3 md:h-5 md:w-5" />
+                    <RotateCcw className={`h-3 w-3 ${layout === "v" ? "" : "md:h-5 md:w-5"}`} />
                   </button>
                   <div className="pointer-events-none absolute left-1/2 top-1/2 w-[62%] -translate-x-1/2 -translate-y-1/2 text-center">
-                    <p className="truncate text-[9px] font-bold uppercase tracking-[0.08em] md:text-sm">
+                    <p
+                      className={`truncate text-[9px] font-bold uppercase tracking-[0.08em] ${layout === "v" ? "" : "md:text-sm"}`}
+                    >
                       Mã bảo an thành viên
                     </p>
-                    <p className="truncate font-mono text-[8px] opacity-70 md:text-[11px]">
+                    <p
+                      className={`truncate font-mono text-[8px] opacity-70 ${layout === "v" ? "" : "md:text-[11px]"}`}
+                    >
                       {m.member_code} · {tier.label}
                     </p>
                   </div>
                   <span
                     aria-label="Tem bảo an TML"
                     title="Tem bảo an TML"
-                    className="relative z-10 inline-block h-6 w-6 shrink-0 rounded-full md:h-10 md:w-10"
+                    className={`relative z-10 inline-block h-6 w-6 shrink-0 rounded-full ${layout === "v" ? "" : "md:h-10 md:w-10"}`}
                     style={{
                       background:
                         "conic-gradient(from 0deg,#dbeafe,#fde68a,#bbf7d0,#fbcfe8,#dbeafe)",
@@ -936,12 +965,18 @@ function MemberDashboard() {
                     }}
                   />
                 </div>
-                <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-3 py-2 text-center md:gap-4 md:px-6 md:py-4">
+                <div
+                  className={`relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-3 py-2 text-center ${layout === "v" ? "" : "md:gap-4 md:px-6 md:py-4"}`}
+                >
                   <div>
-                    <p className="text-[7px] uppercase tracking-wider opacity-60 md:text-[11px]">
+                    <p
+                      className={`text-[7px] uppercase tracking-wider opacity-60 ${layout === "v" ? "" : "md:text-[11px]"}`}
+                    >
                       Mã thành viên
                     </p>
-                    <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-primary md:text-xl">
+                    <p
+                      className={`font-mono text-[11px] font-bold tracking-[0.14em] text-primary ${layout === "v" ? "" : "md:text-xl"}`}
+                    >
                       {m.member_code}
                     </p>
                   </div>
@@ -949,23 +984,29 @@ function MemberDashboard() {
                     <img
                       src={barcode}
                       alt={`Mã vạch ${m.member_code}`}
-                      className="h-6 w-full max-w-[220px] bg-white px-1 py-0.5 md:h-12"
+                      className={`h-6 w-full max-w-[220px] bg-white px-1 py-0.5 ${layout === "v" ? "" : "md:h-12"}`}
                     />
                   )}
                   <button
                     type="button"
                     onClick={copyCode}
-                    className="inline-flex w-fit items-center gap-1 rounded-full border border-gold/60 bg-white/80 px-2 py-0.5 text-[8px] font-semibold text-primary-deep transition hover:bg-white md:gap-1.5 md:px-3 md:py-1 md:text-xs"
+                    className={`inline-flex w-fit items-center gap-1 rounded-full border border-gold/60 bg-white/80 px-2 py-0.5 text-[8px] font-semibold text-primary-deep transition hover:bg-white ${layout === "v" ? "" : "md:gap-1.5 md:px-3 md:py-1 md:text-xs"}`}
                   >
                     {copied ? (
-                      <Check className="h-2.5 w-2.5 md:h-3.5 md:w-3.5" />
+                      <Check
+                        className={`h-2.5 w-2.5 ${layout === "v" ? "" : "md:h-3.5 md:w-3.5"}`}
+                      />
                     ) : (
-                      <Copy className="h-2.5 w-2.5 md:h-3.5 md:w-3.5" />
+                      <Copy
+                        className={`h-2.5 w-2.5 ${layout === "v" ? "" : "md:h-3.5 md:w-3.5"}`}
+                      />
                     )}
                     {copied ? "Đã sao chép" : "Sao chép mã"}
                   </button>
                 </div>
-                <div className="tml-pass-foot shrink-0 px-3 py-1 text-center text-[7px] leading-tight tracking-[0.06em] md:px-6 md:py-2 md:text-[11px]">
+                <div
+                  className={`tml-pass-foot shrink-0 px-3 py-1 text-center text-[7px] leading-tight tracking-[0.06em] ${layout === "v" ? "" : "md:px-6 md:py-2 md:text-[11px]"}`}
+                >
                   Bảo mật TML · Hỗ trợ kỹ thuật: Ban Công nghệ &amp; Hệ thống ·
                   community@themandarinleague.com
                 </div>
@@ -975,7 +1016,9 @@ function MemberDashboard() {
         </div>
 
         {/* ===== Floating dock ===== */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-1 rounded-full border border-white/15 bg-white/5 p-1.5 backdrop-blur">
+        <div
+          className={`${layout === "v" ? "mt-3" : "mt-6"} flex flex-wrap items-center justify-center gap-1 rounded-full border border-white/15 bg-white/5 p-1.5 backdrop-blur`}
+        >
           <button
             type="button"
             onClick={downloadCard}

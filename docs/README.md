@@ -353,6 +353,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-266-CARD-MOTION`                                              | Card hiện lần lượt và phản hồi khi nhấn                                                                | 2026-12-16     | **PASS** | [task-ge-266-card-motion.md](tasks/task-ge-266-card-motion.md)                                                                                           |
 | `TASK-GE-267-REMOVE-LIBRARY-QR`                                        | Gỡ luồng Thư viện và QR trên thẻ                                                                       | 2026-12-16     | **PASS** | [task-ge-267-remove-library-qr.md](tasks/task-ge-267-remove-library-qr.md)                                                                               |
 | `TASK-GE-268-PERMISSION-PILL-WRAP`                                     | Nhãn quyền dài tự xuống dòng                                                                           | 2026-12-16     | **PASS** | [task-ge-268-permission-pill-wrap.md](tasks/task-ge-268-permission-pill-wrap.md)                                                                         |
+| `TASK-GE-269-VERTICAL-PASS-FIT-SCREEN`                                 | Thẻ đứng vừa trọn màn hình                                                                             | 2026-12-16     | **PASS** | [task-ge-269-vertical-pass-fit-screen.md](tasks/task-ge-269-vertical-pass-fit-screen.md)                                                                 |
 
 ---
 
