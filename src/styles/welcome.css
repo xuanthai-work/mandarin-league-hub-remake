@@ -800,7 +800,9 @@ body:has(.welcome-ceremony) {
     right: 0;
     top: 99.9%;
     height: max(40dvh, 46vw);
-    background: #623732 url("/welcome/forecourt.jpg") center top / 100% 100% no-repeat;
+    /* forecourt.jpg continues gate-portrait.webp at its native 941px width ratio:
+       keep its own height (100% auto) and repeat downwards instead of stretching it. */
+    background: #623732 url("/welcome/forecourt.jpg") center top / 100% auto repeat-y;
   }
   .gate-frame {
     clip-path: none;

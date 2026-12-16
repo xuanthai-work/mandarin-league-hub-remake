@@ -117,7 +117,7 @@ function WelcomePage() {
     <main className={"welcome-ceremony scene-" + scene}>
       <audio
         ref={audioRef}
-        preload="auto"
+        preload="none"
         src={TRACK_SRC}
         muted={!soundEnabled}
         onError={() => setAudioUnavailable(true)}
