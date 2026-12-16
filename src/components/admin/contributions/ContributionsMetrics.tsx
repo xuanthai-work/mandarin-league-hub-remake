@@ -113,7 +113,7 @@ export function ContributionsMetrics({
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
-            className="h-[102px] animate-pulse rounded-2xl border border-border/70 bg-card"
+            className="h-[102px] tml-skeleton rounded-2xl border border-border/70 bg-card"
           />
         ))}
       </div>

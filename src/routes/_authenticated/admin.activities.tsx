@@ -1312,7 +1312,7 @@ function ListTab({
       {acts.isLoading && (
         <div className="space-y-2" aria-busy="true" aria-label="Đang tải hoạt động">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-[69px] animate-pulse rounded-xl bg-muted/60" />
+            <div key={i} className="h-[69px] tml-skeleton rounded-xl bg-muted/60" />
           ))}
         </div>
       )}

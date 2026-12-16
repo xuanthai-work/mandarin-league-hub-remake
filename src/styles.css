@@ -841,6 +841,32 @@
   }
 }
 
+/* Khung xương: ẩn 250ms đầu để trang tải nhanh không nháy, sau đó nhịp mờ. */
+.tml-skeleton {
+  animation:
+    tml-appear 0s linear 250ms backwards,
+    tml-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 250ms infinite;
+}
+@keyframes tml-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes tml-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tml-skeleton {
+    animation: tml-appear 0s linear 250ms backwards;
+  }
+}
+
 /* Member pass — tier colors (admin tier config maps to these tokens) */
 :root {
   --pass-bronze: #8a5a2b;

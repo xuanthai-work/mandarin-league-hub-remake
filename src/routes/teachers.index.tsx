@@ -96,7 +96,7 @@ function TeachersDirectory() {
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {isLoading &&
             Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="aspect-[4/6] animate-pulse rounded-2xl bg-muted" />
+              <div key={i} className="aspect-[4/6] tml-skeleton rounded-2xl bg-muted" />
             ))}
           {isError && (
             <div className="col-span-full">

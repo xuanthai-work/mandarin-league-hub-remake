@@ -399,7 +399,7 @@ export function TransactionLedger({
       {loading ? (
         <div className="space-y-2 rounded-xl border border-border bg-card p-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-10 animate-pulse rounded-lg bg-muted/60" />
+            <div key={i} className="h-10 tml-skeleton rounded-lg bg-muted/60" />
           ))}
         </div>
       ) : filtered.length === 0 ? (

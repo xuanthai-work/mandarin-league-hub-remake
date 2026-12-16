@@ -29,20 +29,26 @@ const TAG: Record<"vi" | "zh" | "en", string> = {
   en: "Connecting knowledge – Expanding opportunities",
 };
 
-/** Shows a thin top bar immediately during route loads, and the branded overlay only if loading exceeds 500ms. */
+/** Shows a thin top bar after 250ms of route loading, and the branded overlay only if loading exceeds 500ms. */
 export function GlobalLoadingScreen() {
   const loading = useRouterState({ select: (s) => s.status === "pending" || s.isLoading });
   const lang = useLang();
+  const [bar, setBar] = useState(false);
   const [overlay, setOverlay] = useState(false);
   const [i, setI] = useState(0);
 
   useEffect(() => {
     if (!loading) {
+      setBar(false);
       setOverlay(false);
       return;
     }
-    const t = setTimeout(() => setOverlay(true), 500);
-    return () => clearTimeout(t);
+    const tBar = setTimeout(() => setBar(true), 250);
+    const tOverlay = setTimeout(() => setOverlay(true), 500);
+    return () => {
+      clearTimeout(tBar);
+      clearTimeout(tOverlay);
+    };
   }, [loading]);
 
   useEffect(() => {
@@ -56,7 +62,7 @@ export function GlobalLoadingScreen() {
 
   return (
     <>
-      {loading && <div aria-hidden className="tml-topbar" />}
+      {bar && <div aria-hidden className="tml-topbar" />}
       {overlay && (
         <div
           role="status"

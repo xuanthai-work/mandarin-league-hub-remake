@@ -288,7 +288,7 @@ export function LeaderboardPanel({ members, avatarMap, loading }: LeaderboardPan
       {loading ? (
         <div className="space-y-2 p-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-12 animate-pulse rounded-xl bg-muted/60" />
+            <div key={i} className="h-12 tml-skeleton rounded-xl bg-muted/60" />
           ))}
         </div>
       ) : rankedList.length === 0 ? (

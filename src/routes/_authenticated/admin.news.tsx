@@ -316,7 +316,7 @@ function NewsAdmin() {
               {[1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="flex animate-pulse items-start gap-4 rounded-2xl border border-border/70 bg-card p-3 shadow-2xs"
+                  className="flex tml-skeleton items-start gap-4 rounded-2xl border border-border/70 bg-card p-3 shadow-2xs"
                 >
                   <div className="aspect-[16/10] w-20 shrink-0 rounded-lg bg-muted sm:w-28" />
                   <div className="min-w-0 flex-1 space-y-2 py-1">
