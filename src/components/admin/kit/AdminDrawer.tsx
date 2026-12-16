@@ -2,6 +2,7 @@ import { useId, type FormEvent, type ReactNode } from "react";
 import { m } from "motion/react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DRAWER_MOTION } from "@/components/admin/kit/overlay-motion";
 import { useAdminDialog } from "@/components/admin/kit/useAdminDialog";
 
 const WIDTH = {
@@ -87,8 +88,8 @@ export function AdminDrawer({
         aria-hidden
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.25, ease: "easeOut" }}
+        exit={{ opacity: 0, transition: DRAWER_MOTION.exit }}
+        transition={DRAWER_MOTION.enter}
         className="fixed inset-0 bg-black/20 backdrop-blur-sm"
         onClick={dismissible ? onClose : undefined}
       />
@@ -100,8 +101,8 @@ export function AdminDrawer({
         tabIndex={-1}
         initial={{ x: "100%" }}
         animate={{ x: 0 }}
-        exit={{ x: "100%" }}
-        transition={{ type: "spring", damping: 32, stiffness: 320 }}
+        exit={{ x: "100%", transition: DRAWER_MOTION.exit }}
+        transition={DRAWER_MOTION.enter}
         className={`relative z-10 flex h-full w-full ${WIDTH[width]} flex-col border-l border-border bg-card shadow-2xl outline-none`}
       >
         {/* header */}

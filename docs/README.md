@@ -346,6 +346,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-259-BUTTON-LOADING`                                           | Trạng thái loading thống nhất cho Button                                                               | 2026-12-16     | **PASS** | [task-ge-259-button-loading.md](tasks/task-ge-259-button-loading.md)                                                                                     |
 | `TASK-GE-260-PUBLIC-BUTTON-LOADING`                                    | Spinner loading cho nút ở form công khai                                                               | 2026-12-16     | **PASS** | [task-ge-260-public-button-loading.md](tasks/task-ge-260-public-button-loading.md)                                                                       |
 | `TASK-GE-261-LOADING-DELAY`                                            | Trễ 250ms cho thanh tải và khung xương                                                                 | 2026-12-16     | **PASS** | [task-ge-261-loading-delay.md](tasks/task-ge-261-loading-delay.md)                                                                                       |
+| `TASK-GE-262-OVERLAY-MOTION`                                           | Hiệu ứng mở đóng modal, drawer, menu mobile                                                            | 2026-12-16     | **PASS** | [task-ge-262-overlay-motion.md](tasks/task-ge-262-overlay-motion.md)                                                                                     |
 
 ---
 

@@ -2,6 +2,7 @@ import { useEffect, useId, type FormEvent, type ReactNode } from "react";
 import { m } from "motion/react";
 import { X, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MODAL_MOTION } from "@/components/admin/kit/overlay-motion";
 import { useAdminDialog } from "@/components/admin/kit/useAdminDialog";
 
 const SIZE = {
@@ -107,8 +108,8 @@ export function AdminModal({
         aria-hidden
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.18, ease: "easeOut" }}
+        exit={{ opacity: 0, transition: MODAL_MOTION.exit }}
+        transition={MODAL_MOTION.enter}
         className="fixed inset-0 bg-black/50 backdrop-blur-sm"
         onClick={dismissible ? onClose : undefined}
       />
@@ -121,8 +122,8 @@ export function AdminModal({
         tabIndex={-1}
         initial={{ scale: 0.95, opacity: 0, y: 10 }}
         animate={{ scale: 1, opacity: 1, y: 0 }}
-        exit={{ scale: 0.97, opacity: 0 }}
-        transition={{ type: "spring", damping: 26, stiffness: 320 }}
+        exit={{ scale: 0.97, opacity: 0, transition: MODAL_MOTION.exit }}
+        transition={MODAL_MOTION.enter}
         className={`relative z-10 flex max-h-[92vh] w-full ${SIZE[size]} flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl outline-none`}
       >
         <header className="flex shrink-0 items-start gap-2 border-b border-border/70 px-4 py-3.5 sm:px-5">

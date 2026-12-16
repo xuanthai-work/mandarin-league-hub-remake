@@ -11,7 +11,8 @@ import {
   Home,
   ChevronRight,
 } from "lucide-react";
-import { LazyMotion, domAnimation, MotionConfig } from "motion/react";
+import { AnimatePresence, LazyMotion, domAnimation, m, MotionConfig } from "motion/react";
+import { DRAWER_MOTION } from "@/components/admin/kit/overlay-motion";
 import { supabase } from "@/integrations/supabase/client";
 import {
   ADMIN_SECTIONS,
@@ -476,34 +477,45 @@ function AdminLayout() {
                 />
               </aside>
 
-              {open && (
-                <div className="fixed inset-0 z-50 lg:hidden">
-                  <div
-                    className="absolute inset-0 animate-in fade-in bg-foreground/40 backdrop-blur-sm duration-200"
-                    onClick={() => setOpen(false)}
-                  />
-                  <aside
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Điều hướng quản trị"
-                    className="absolute inset-y-0 left-0 w-[288px] animate-in slide-in-from-left shadow-2xl duration-200"
-                  >
-                    <SidebarPanel
-                      email={email}
-                      name={name}
-                      avatarPath={avatarPath}
-                      roleLabel={roleLabel}
-                      groups={groups}
-                      currentSlug={current}
-                      collapsed={collapsedGroups}
-                      onToggleGroup={toggleGroup}
-                      onNavigate={() => setOpen(false)}
-                      onSignOut={signOut}
-                      onClose={() => setOpen(false)}
+              <AnimatePresence>
+                {open && (
+                  <div className="fixed inset-0 z-50 lg:hidden">
+                    <m.div
+                      aria-hidden
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0, transition: DRAWER_MOTION.exit }}
+                      transition={DRAWER_MOTION.enter}
+                      className="absolute inset-0 bg-foreground/40 backdrop-blur-sm"
+                      onClick={() => setOpen(false)}
                     />
-                  </aside>
-                </div>
-              )}
+                    <m.aside
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label="Điều hướng quản trị"
+                      initial={{ x: "-100%" }}
+                      animate={{ x: 0 }}
+                      exit={{ x: "-100%", transition: DRAWER_MOTION.exit }}
+                      transition={DRAWER_MOTION.enter}
+                      className="absolute inset-y-0 left-0 w-[288px] shadow-2xl"
+                    >
+                      <SidebarPanel
+                        email={email}
+                        name={name}
+                        avatarPath={avatarPath}
+                        roleLabel={roleLabel}
+                        groups={groups}
+                        currentSlug={current}
+                        collapsed={collapsedGroups}
+                        onToggleGroup={toggleGroup}
+                        onNavigate={() => setOpen(false)}
+                        onSignOut={signOut}
+                        onClose={() => setOpen(false)}
+                      />
+                    </m.aside>
+                  </div>
+                )}
+              </AnimatePresence>
 
               <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
                 <main className="custom-scrollbar flex-1 overflow-y-auto overflow-x-hidden">

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AnimatePresence, m } from "motion/react";
-import { RotateCcw, X } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { RotateCcw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { AdminDrawer } from "@/components/admin/kit/AdminDrawer";
 import {
   Select,
   SelectContent,
@@ -97,14 +98,6 @@ export function ContentHistory({ onRestore }: ContentHistoryProps) {
     return enrichedRows.filter((item) => item.row.content_key === filter);
   }, [enrichedRows, filter]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedItem(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
   return (
     <div className="space-y-4">
       {/* Filter */}
@@ -176,71 +169,38 @@ export function ContentHistory({ onRestore }: ContentHistoryProps) {
       {/* Drawer */}
       <AnimatePresence>
         {selectedItem && (
-          <div className="fixed inset-0 z-[60] flex justify-end">
-            <m.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              className="fixed inset-0 bg-black/20 backdrop-blur-sm"
-              onClick={() => setSelectedItem(null)}
-            />
-
-            <m.div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Chi tiết thay đổi"
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", damping: 32, stiffness: 320 }}
-              className="relative z-10 flex h-full w-full max-w-[580px] flex-col border-l border-border bg-card shadow-2xl"
-            >
-              <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/70 px-6 py-4">
-                <div className="space-y-1">
-                  <h2 className="text-base font-bold text-foreground">Chi tiết thay đổi</h2>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                        selectedItem.row.action === "publish"
-                          ? "bg-primary/10 text-primary"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {ACTION_LABEL[selectedItem.row.action] ?? selectedItem.row.action}
-                    </span>
-                    <span>·</span>
-                    <span>
-                      {KEY_LABEL[selectedItem.row.content_key] ?? selectedItem.row.content_key}
-                    </span>
-                    <span>·</span>
-                    <span className="tabular-nums">
-                      {new Date(selectedItem.row.created_at).toLocaleString("vi-VN")}
-                    </span>
-                    <span>·</span>
-                    <span>{selectedItem.row.actor_name || "—"}</span>
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={() => setSelectedItem(null)}
-                  aria-label="Đóng"
-                  className="rounded-lg text-muted-foreground hover:text-foreground"
+          <AdminDrawer
+            title="Chi tiết thay đổi"
+            width="lg"
+            bodyClassName="space-y-4"
+            onClose={() => setSelectedItem(null)}
+            subtitle={
+              <div className="flex flex-wrap items-center gap-2 whitespace-normal">
+                <span
+                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                    selectedItem.row.action === "publish"
+                      ? "bg-primary/10 text-primary"
+                      : "bg-muted text-muted-foreground"
+                  }`}
                 >
-                  <X className="h-4 w-4" />
-                </Button>
+                  {ACTION_LABEL[selectedItem.row.action] ?? selectedItem.row.action}
+                </span>
+                <span>·</span>
+                <span>
+                  {KEY_LABEL[selectedItem.row.content_key] ?? selectedItem.row.content_key}
+                </span>
+                <span>·</span>
+                <span className="tabular-nums">
+                  {new Date(selectedItem.row.created_at).toLocaleString("vi-VN")}
+                </span>
+                <span>·</span>
+                <span>{selectedItem.row.actor_name || "—"}</span>
               </div>
-
-              <div className="custom-scrollbar flex-1 overflow-y-auto px-6 py-5 space-y-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {selectedItem.baseline.title}
-                </h3>
-                <ContentDiffList changes={selectedItem.changes} />
-              </div>
-
-              <div className="border-t border-border/70 px-6 py-4 space-y-2">
+            }
+            footer={
+              <div className="w-full space-y-2">
                 <Button
+                  size="admin-lg"
                   className="w-full"
                   disabled={!selectedItem.row.new_data}
                   onClick={() => {
@@ -258,8 +218,13 @@ export function ContentHistory({ onRestore }: ContentHistoryProps) {
                   Chỉ nạp vào ô sửa; nội dung sẽ tự động lưu. Bấm Xuất bản để đưa lên website.
                 </p>
               </div>
-            </m.div>
-          </div>
+            }
+          >
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {selectedItem.baseline.title}
+            </h3>
+            <ContentDiffList changes={selectedItem.changes} />
+          </AdminDrawer>
         )}
       </AnimatePresence>
     </div>
