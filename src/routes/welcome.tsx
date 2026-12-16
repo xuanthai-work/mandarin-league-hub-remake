@@ -4,7 +4,7 @@ import { Volume2, VolumeX } from "lucide-react";
 import { DEPARTMENTS } from "@/lib/data/departments";
 import { GateScene, LETTER_CUE } from "@/components/welcome/GateScene";
 import { WelcomeLetter } from "@/components/welcome/WelcomeLetter";
-import "@/styles/welcome.css";
+import welcomeCss from "@/components/welcome/welcome.css?url";
 
 type Search = {
   name?: string | undefined;
@@ -34,6 +34,7 @@ export const Route = createFileRoute("/welcome")({
     date: clean(search["date"], 20),
   }),
   head: () => ({
+    links: [{ rel: "stylesheet", href: welcomeCss }],
     meta: [
       { title: "Thư chúc mừng trúng tuyển — The Mandarin League" },
       {
@@ -132,7 +133,7 @@ function WelcomePage() {
         <button
           className="welcome-sound"
           type="button"
-          onClick={() => void toggleSound()}
+          onClick={toggleSound}
           aria-pressed={soundEnabled}
           aria-label={soundEnabled ? "Tắt âm thanh" : "Bật âm thanh"}
           title={soundEnabled ? "Tắt âm thanh" : "Bật âm thanh"}

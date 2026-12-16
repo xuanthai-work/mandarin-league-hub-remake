@@ -2,8 +2,6 @@ body:has(.welcome-ceremony) {
   overflow: hidden;
 }
 .welcome-ceremony {
-  --cinema-gold: #c5a46d;
-  --cinema-red: #72191f;
   --cinema-ivory: #f5eddf;
   position: fixed;
   inset: 0;
@@ -50,8 +48,7 @@ body:has(.welcome-ceremony) {
 .welcome-header-actions button:hover {
   background: #612721;
 }
-.welcome-sound svg,
-.gate-open svg {
+.welcome-sound svg {
   width: 17px;
   height: 17px;
 }
@@ -541,12 +538,6 @@ body:has(.welcome-ceremony) {
   from {
     opacity: 0;
     transform: translateY(12px);
-  }
-}
-@keyframes letter-ink {
-  from {
-    opacity: 0.3;
-    transform: translateX(4px);
   }
 }
 

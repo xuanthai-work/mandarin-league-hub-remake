@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { HomeLink } from "@/components/site/HomeLink";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { PetalFall } from "./PetalFall";
 
@@ -102,9 +102,9 @@ export function WelcomeLetter({ recipient, department, role, code, date, onRepla
                 <ArrowRight aria-hidden="true" />
               </button>
             ) : (
-              <Link to="/" className="letter-next">
+              <HomeLink className="letter-next">
                 Trang chủ <ArrowRight aria-hidden="true" />
-              </Link>
+              </HomeLink>
             )}
           </nav>
         </div>
