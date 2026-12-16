@@ -520,7 +520,7 @@ function ActivityDrawer({
                     </p>
                   )}
                 </div>
-                <Button type="submit" size="admin-lg" disabled={busy} className="shrink-0">
+                <Button type="submit" size="admin-lg" loading={busy} className="shrink-0">
                   {busy ? "Đang lưu…" : isEditing ? "Lưu thay đổi" : "Tạo hoạt động"}
                 </Button>
               </>

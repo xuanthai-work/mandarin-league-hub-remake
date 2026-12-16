@@ -116,7 +116,7 @@ export function FeedbackDrawer({
                 >
                   Đóng
                 </Button>
-                <Button type="submit" size="admin-lg" disabled={saving}>
+                <Button type="submit" size="admin-lg" loading={saving}>
                   {saving ? "Đang lưu…" : "Lưu phản hồi"}
                 </Button>
               </div>

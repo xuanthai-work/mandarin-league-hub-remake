@@ -372,14 +372,10 @@ function AiTab({ app, onUpdated }: { app: CandidateApp; onUpdated: () => void })
             variant="outline"
             size="admin-sm"
             onClick={run}
-            disabled={busy}
+            loading={busy}
             className="shrink-0 border-gold text-primary-deep hover:bg-gold-soft/40 hover:text-primary-deep [&_svg]:size-3.5"
           >
-            {busy ? (
-              <Loader2 aria-hidden className="animate-spin" />
-            ) : (
-              <Sparkles aria-hidden className="text-gold" />
-            )}
+            <Sparkles aria-hidden className="text-gold" />
             {app.ai_summary ? "Phân tích lại" : "Phân tích hồ sơ"}
           </Button>
         </div>
@@ -578,8 +574,13 @@ function DecisionTab({
           </FormField>
 
           <div className="flex items-center gap-2">
-            <Button type="button" size="admin" onClick={save} disabled={!!busy}>
-              {busy === "save" && <Loader2 aria-hidden className="animate-spin" />}
+            <Button
+              type="button"
+              size="admin"
+              onClick={save}
+              loading={busy === "save"}
+              disabled={!!busy}
+            >
               Lưu cập nhật
             </Button>
             {saved && <span className="text-xs font-medium text-success">Đã lưu thay đổi</span>}
@@ -746,7 +747,7 @@ function AdmissionBlock({ app, onApproved }: { app: CandidateApp; onApproved: ()
                 </Select>
               </div>
               <div className="flex gap-2">
-                <Button type="button" size="admin-sm" disabled={busy} onClick={saveEdit}>
+                <Button type="button" size="admin-sm" loading={busy} onClick={saveEdit}>
                   {busy ? "Đang lưu…" : "Lưu thay đổi"}
                 </Button>
                 <Button
@@ -812,7 +813,7 @@ function AdmissionBlock({ app, onApproved }: { app: CandidateApp; onApproved: ()
             Kiểm tra lại: sẽ kết nạp vào <b className="text-foreground">{deptName(dept)}</b> với
             chức vụ <b className="text-foreground">{pos}</b>.
           </p>
-          <Button type="button" size="admin" disabled={busy} onClick={run}>
+          <Button type="button" size="admin" loading={busy} onClick={run}>
             {busy ? "Đang xử lý…" : "Chấp thuận & cấp mã TML-MBR"}
           </Button>
         </div>

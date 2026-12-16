@@ -75,6 +75,7 @@ export function TaskReviewDialog({ title, busy, onClose, onConfirm }: TaskReview
             variant="destructive"
             size="admin"
             onClick={() => onConfirm(trimmed)}
+            loading={busy}
             disabled={!trimmed || busy}
           >
             {busy ? "Đang gửi…" : "Gửi yêu cầu làm lại"}

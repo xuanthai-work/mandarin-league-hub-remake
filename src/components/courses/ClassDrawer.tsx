@@ -194,7 +194,7 @@ export function ClassDrawer({
       onSubmit={save}
       footer={
         readOnly ? undefined : (
-          <Button type="submit" size="admin-lg" className="w-full" disabled={busy}>
+          <Button type="submit" size="admin-lg" className="w-full" loading={busy}>
             {busy ? "Đang lưu…" : "Lưu lớp học"}
           </Button>
         )

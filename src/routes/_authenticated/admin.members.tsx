@@ -5,17 +5,7 @@ import { toast } from "sonner";
 import { useState, useMemo } from "react";
 import { AnimatePresence } from "motion/react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import {
-  Check,
-  Copy,
-  Download,
-  KeyRound,
-  Loader2,
-  Plus,
-  QrCode,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { Check, Copy, Download, KeyRound, Plus, QrCode, Search, Trash2 } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -747,7 +737,7 @@ function MemberDrawer({
   const [grantOpen, setGrantOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"save" | "delete" | null>(null);
   const [pwBusy, setPwBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -793,7 +783,7 @@ function MemberDrawer({
       setErr("Bạn không gán được chức vụ nào ở Ban này.");
       return;
     }
-    setBusy(true);
+    setBusy("save");
     try {
       if (canEditProfile || canEditPosition) {
         const { error } = await supabase
@@ -832,7 +822,7 @@ function MemberDrawer({
     } catch (e) {
       setErr((e as Error).message);
     }
-    setBusy(false);
+    setBusy(null);
   };
 
   const runPw = async (fn: () => Promise<unknown>, ok: string) => {
@@ -849,7 +839,7 @@ function MemberDrawer({
   };
 
   const removeAccount = async () => {
-    setBusy(true);
+    setBusy("delete");
     setErr("");
     try {
       await delAccount({ data: { userId: m.account!.userId } });
@@ -859,7 +849,7 @@ function MemberDrawer({
     } catch (e) {
       setErr((e as Error).message);
     }
-    setBusy(false);
+    setBusy(null);
   };
 
   const removeProfile = async () => {
@@ -870,7 +860,7 @@ function MemberDrawer({
       destructive: true,
     });
     if (!ok) return;
-    setBusy(true);
+    setBusy("delete");
     setErr("");
     try {
       await delProfile({ data: { memberId: m.id } });
@@ -880,7 +870,7 @@ function MemberDrawer({
     } catch (e) {
       setErr((e as Error).message);
     }
-    setBusy(false);
+    setBusy(null);
   };
 
   return (
@@ -919,8 +909,13 @@ function MemberDrawer({
             Hủy
           </Button>
           {(canEditProfile || canEditPosition || (canManageAccount && !!m.account)) && (
-            <Button type="button" size="admin-lg" disabled={busy} onClick={save}>
-              {busy && <Loader2 aria-hidden className="animate-spin" />}
+            <Button
+              type="button"
+              size="admin-lg"
+              loading={busy === "save"}
+              disabled={!!busy}
+              onClick={save}
+            >
               Lưu thay đổi
             </Button>
           )}
@@ -1262,7 +1257,7 @@ function MemberDrawer({
                 variant="destructive"
                 size="admin"
                 className="mt-3"
-                disabled={busy || confirmText.trim().toUpperCase() !== "XOA"}
+                disabled={!!busy || confirmText.trim().toUpperCase() !== "XOA"}
                 onClick={removeAccount}
               >
                 Xác nhận xóa tài khoản
@@ -1283,7 +1278,7 @@ function MemberDrawer({
                 variant="destructive-outline"
                 size="admin"
                 className="mt-3"
-                disabled={busy}
+                disabled={!!busy}
                 onClick={removeProfile}
               >
                 Xóa hồ sơ thành viên
@@ -1461,8 +1456,7 @@ function GrantAccount({
       {err && (
         <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{err}</p>
       )}
-      <Button type="button" size="admin" className="w-full" disabled={busy} onClick={submit}>
-        {busy && <Loader2 aria-hidden className="animate-spin" />}
+      <Button type="button" size="admin" className="w-full" loading={busy} onClick={submit}>
         Cấp tài khoản
       </Button>
     </div>
@@ -1602,10 +1596,10 @@ function NewMemberDrawer({
           <Button
             type="button"
             size="admin-lg"
+            loading={busy}
             disabled={busy || positionOptions.length === 0}
             onClick={submit}
           >
-            {busy && <Loader2 aria-hidden className="animate-spin" />}
             Thêm thành viên
           </Button>
         </>

@@ -357,14 +357,10 @@ export function RunDrawer({ run, roomName, canManage, onClose, onRescored }: Run
               variant="outline"
               size="admin"
               onClick={handleRescore}
-              disabled={rescoring}
+              loading={rescoring}
               className="mt-2 text-primary"
             >
-              {rescoring ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-              )}
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
               Chấm lại buổi họp
             </Button>
           </div>

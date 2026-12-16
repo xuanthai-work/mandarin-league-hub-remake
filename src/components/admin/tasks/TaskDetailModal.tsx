@@ -1,15 +1,6 @@
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  Check,
-  ClipboardList,
-  Loader2,
-  PlayCircle,
-  RotateCcw,
-  Save,
-  Send,
-  Trash2,
-} from "lucide-react";
+import { Check, ClipboardList, PlayCircle, RotateCcw, Save, Send, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminInput, AdminTextarea } from "@/components/admin/kit/AdminInput";
@@ -282,8 +273,8 @@ export function TaskDetailModal({
                 </>
               )}
               {rights.edit && (
-                <Button type="button" size="admin-lg" onClick={() => void save()} disabled={busy}>
-                  {busy ? <Loader2 aria-hidden className="animate-spin" /> : <Save aria-hidden />}
+                <Button type="button" size="admin-lg" onClick={() => void save()} loading={busy}>
+                  <Save aria-hidden />
                   {busy ? "Đang lưu…" : "Lưu thay đổi"}
                 </Button>
               )}

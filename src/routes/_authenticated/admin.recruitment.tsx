@@ -7,7 +7,6 @@ import {
   Clock,
   Eye,
   FileText,
-  Loader2,
   PauseCircle,
   Play,
   Plus,
@@ -1208,8 +1207,13 @@ function PeriodDrawer({
             <Button type="button" variant="outline" size="admin" onClick={requestClose}>
               Đóng
             </Button>
-            <Button type="button" size="admin-lg" onClick={saveInfo} disabled={!dirty || busy}>
-              {busy && <Loader2 aria-hidden className="animate-spin" />}
+            <Button
+              type="button"
+              size="admin-lg"
+              onClick={saveInfo}
+              loading={busy}
+              disabled={!dirty || busy}
+            >
               Lưu thông tin
             </Button>
           </>
@@ -1516,8 +1520,7 @@ function CreatePeriodDrawer({
             <Button type="button" variant="outline" size="admin" onClick={requestClose}>
               Hủy
             </Button>
-            <Button type="submit" size="admin-lg" disabled={busy}>
-              {busy && <Loader2 aria-hidden className="animate-spin" />}
+            <Button type="submit" size="admin-lg" loading={busy}>
               Tạo đợt tuyển
             </Button>
           </>

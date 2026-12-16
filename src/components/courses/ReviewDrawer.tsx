@@ -128,7 +128,7 @@ export function ReviewDrawer({
             type="button"
             size="admin-lg"
             className="w-full sm:w-auto"
-            disabled={busy}
+            loading={busy}
             onClick={go}
           >
             {busy ? "Đang xử lý…" : status === "approved" ? "Duyệt và gửi thư mời" : "Lưu kết quả"}

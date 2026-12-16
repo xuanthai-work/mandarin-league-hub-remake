@@ -318,11 +318,10 @@ export function AdjustmentModal({ members, avatarMap, onClose, onDone }: Adjustm
               size="admin"
               variant={mode === "bonus" ? "default" : "destructive"}
               onClick={() => void submit()}
+              loading={busy}
               disabled={!canSubmit}
             >
-              {busy ? (
-                <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-              ) : mode === "bonus" ? (
+              {mode === "bonus" ? (
                 <Plus aria-hidden className="h-3.5 w-3.5" />
               ) : (
                 <Minus aria-hidden className="h-3.5 w-3.5" />

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Loader2, Plus, UserPlus, X } from "lucide-react";
+import { Check, Plus, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminInput, AdminTextarea } from "@/components/admin/kit/AdminInput";
@@ -151,8 +151,8 @@ export function TaskCreateModal({
               {err}
             </p>
           )}
-          <Button type="button" size="admin-lg" onClick={() => void create()} disabled={busy}>
-            {busy ? <Loader2 aria-hidden className="animate-spin" /> : <Plus aria-hidden />}
+          <Button type="button" size="admin-lg" onClick={() => void create()} loading={busy}>
+            <Plus aria-hidden />
             {busy
               ? "Đang giao…"
               : assigneeIds.length > 1

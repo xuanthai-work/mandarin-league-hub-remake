@@ -715,7 +715,7 @@ function CertificateDrawer({
       dismissible={!saving && !actionBusy}
       footer={
         readOnly ? undefined : (
-          <Button type="button" size="admin-lg" disabled={saving} onClick={onSave}>
+          <Button type="button" size="admin-lg" loading={saving} onClick={onSave}>
             {saving ? "Đang lưu…" : isEditing ? "Lưu thay đổi" : "Cấp chứng nhận"}
           </Button>
         )

@@ -926,6 +926,7 @@ function CsvImportDialog({
             <Button
               type="button"
               size="admin"
+              loading={busy}
               disabled={!file || busy}
               onClick={() => void submit()}
             >
@@ -1059,7 +1060,7 @@ function HskResultDrawer({
             type="button"
             size="admin-lg"
             onClick={onSave}
-            disabled={saving}
+            loading={saving}
             className="w-full sm:w-auto"
           >
             {saving ? "Đang lưu…" : "Lưu kết quả"}

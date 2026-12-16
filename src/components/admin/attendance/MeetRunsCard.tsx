@@ -117,14 +117,10 @@ export function MeetRunsCard({ canManage }: { canManage: boolean; scope?: "all" 
             variant="outline"
             size="admin"
             onClick={handleScanNow}
-            disabled={scanning}
+            loading={scanning}
             className="self-start sm:self-auto"
           >
-            {scanning ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Play className="mr-1.5 h-3.5 w-3.5" />
-            )}
+            <Play className="mr-1.5 h-3.5 w-3.5" />
             Cập nhật kết quả
           </Button>
         )}

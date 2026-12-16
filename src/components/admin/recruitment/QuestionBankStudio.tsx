@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ChevronDown, Loader2, Plus, Sparkles, X } from "lucide-react";
+import { ChevronDown, Plus, Sparkles, X } from "lucide-react";
 import {
   QUESTION_BANK,
   QUESTION_KINDS,
@@ -270,15 +270,11 @@ export function QuestionBankStudio({
             <Button
               type="button"
               size="admin"
-              disabled={loadingBank === ALL}
+              loading={loadingBank === ALL}
               onClick={() => void seedBank(ALL)}
               className="[&_svg]:size-3.5"
             >
-              {loadingBank === ALL ? (
-                <Loader2 aria-hidden className="animate-spin" />
-              ) : (
-                <Sparkles aria-hidden />
-              )}
+              <Sparkles aria-hidden />
               Nạp bộ câu hỏi TML
             </Button>
           )}

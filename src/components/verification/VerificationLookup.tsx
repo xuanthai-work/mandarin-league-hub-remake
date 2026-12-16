@@ -643,7 +643,7 @@ function CertificateResult({ record }: { record: CertificateRecord }) {
           <Printer /> {tr("In / Xuất PDF")}
         </Button>
         {record.hasFile && (
-          <Button onClick={download} disabled={downloading}>
+          <Button onClick={download} loading={downloading}>
             <Download /> {downloading ? tr("Đang chuẩn bị…") : tr("Tải tệp chứng nhận gốc")}
           </Button>
         )}

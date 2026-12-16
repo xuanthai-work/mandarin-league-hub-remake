@@ -184,7 +184,7 @@ function Candidates() {
               variant="outline"
               size="admin"
               onClick={() => void refetch()}
-              disabled={isFetching}
+              loading={isFetching}
             >
               {isFetching ? "Đang thử lại…" : "Thử lại"}
             </Button>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Copy, Loader2, Video } from "lucide-react";
+import { Check, Copy, Video } from "lucide-react";
 import { toast } from "sonner";
 
 import { AdminDrawer } from "@/components/admin/kit/AdminDrawer";
@@ -155,8 +155,7 @@ export function RoomDrawer({ room, onClose, onUpdated, onDeleted, scope }: RoomD
             >
               Hủy
             </Button>
-            <Button type="submit" size="admin" disabled={loading || deleting}>
-              {loading && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+            <Button type="submit" size="admin" loading={loading} disabled={loading || deleting}>
               Lưu thay đổi
             </Button>
           </div>

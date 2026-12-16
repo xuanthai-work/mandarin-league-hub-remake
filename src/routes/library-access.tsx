@@ -110,7 +110,7 @@ function LibraryAccessPage() {
             )}
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               {token && signedIn && (
-                <Button disabled={busy} onClick={confirm}>
+                <Button loading={busy} onClick={confirm}>
                   <ShieldCheck />
                   {busy ? "Đang xác thực…" : "Xác thực và vào Thư viện"}
                 </Button>

@@ -50,4 +50,30 @@ describe("Button variants and sizes", () => {
     expect(cls).toContain("text-destructive");
     expect(cls).toContain("border-destructive/30");
   });
+
+  it("shows spinner, disables button, and sets aria-busy when loading", () => {
+    render(<Button loading>Saving</Button>);
+    const btn = screen.getByRole("button", { name: "Saving" });
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute("aria-busy", "true");
+    expect(btn.querySelector("[data-slot=spinner]")).not.toBeNull();
+  });
+
+  it("keeps button disabled when loading even if disabled={false}", () => {
+    render(
+      <Button loading disabled={false}>
+        Saving
+      </Button>,
+    );
+    const btn = screen.getByRole("button", { name: "Saving" });
+    expect(btn).toBeDisabled();
+  });
+
+  it("does not render spinner or aria-busy when not loading", () => {
+    render(<Button>Save</Button>);
+    const btn = screen.getByRole("button", { name: "Save" });
+    expect(btn).not.toBeDisabled();
+    expect(btn).not.toHaveAttribute("aria-busy");
+    expect(btn.querySelector("[data-slot=spinner]")).toBeNull();
+  });
 });

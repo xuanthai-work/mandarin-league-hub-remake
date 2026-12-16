@@ -1,4 +1,4 @@
-import { Handshake, Loader2, Upload } from "lucide-react";
+import { Handshake, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -85,17 +85,10 @@ export function PartnerDrawer({
           size="admin-lg"
           className="w-full sm:w-auto"
           onClick={onSave}
+          loading={saving}
           disabled={saving || uploading}
         >
-          {saving ? (
-            <>
-              <Loader2 className="animate-spin" /> Đang lưu…
-            </>
-          ) : value.id ? (
-            "Lưu thay đổi"
-          ) : (
-            "Tạo đối tác"
-          )}
+          {saving ? "Đang lưu…" : value.id ? "Lưu thay đổi" : "Tạo đối tác"}
         </Button>
       }
     >

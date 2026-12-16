@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 import { AdminTextarea } from "@/components/admin/kit/AdminInput";
 import { Button } from "@/components/ui/button";
@@ -81,9 +81,10 @@ export function FreeTextAnalyzeModal({ open, onClose }: FreeTextAnalyzeModalProp
             type="button"
             size="admin"
             onClick={run}
+            loading={busy}
             disabled={busy || text.trim().length < 20}
           >
-            {busy ? <Loader2 aria-hidden className="animate-spin" /> : <Sparkles aria-hidden />}
+            <Sparkles aria-hidden />
             {busy ? "Đang phân tích…" : "Phân tích"}
           </Button>
         </div>

@@ -108,6 +108,7 @@ export function GrantModal({ members, fixedMemberId, onClose, onDone }: GrantMod
             type="button"
             size="admin-lg"
             onClick={() => void submit()}
+            loading={busy}
             disabled={!memberId || !action || busy}
           >
             <Plus aria-hidden />

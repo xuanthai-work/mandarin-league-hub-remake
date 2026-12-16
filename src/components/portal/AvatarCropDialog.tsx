@@ -260,6 +260,7 @@ export function AvatarCropDialog({ src, saving = false, onCancel, onConfirm }: P
             type="button"
             size="sm"
             onClick={confirm}
+            loading={busy || saving}
             disabled={!ready || busy || saving}
             className="rounded-full px-5"
           >

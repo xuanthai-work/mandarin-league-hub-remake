@@ -94,7 +94,7 @@ export function FeedbackCreateModal({ meLabel, onClose, onCreated }: FeedbackCre
           <Button type="button" size="admin" variant="ghost" onClick={close} disabled={saving}>
             Hủy
           </Button>
-          <Button type="submit" size="admin-lg" disabled={saving}>
+          <Button type="submit" size="admin-lg" loading={saving}>
             {saving ? "Đang gửi…" : "Gửi feedback"}
           </Button>
         </div>

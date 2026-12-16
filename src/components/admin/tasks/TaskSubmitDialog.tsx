@@ -263,7 +263,7 @@ export function TaskSubmitDialog({
           <Button type="button" variant="outline" size="admin" onClick={onClose} disabled={busy}>
             Hủy
           </Button>
-          <Button type="button" size="admin" onClick={handleSubmit} disabled={busy}>
+          <Button type="button" size="admin" onClick={handleSubmit} loading={busy}>
             {busy ? "Đang nộp…" : "Nộp báo cáo"}
           </Button>
         </DialogFooter>
