@@ -97,7 +97,7 @@ function DepartmentsPage() {
             {noZalo > 0 && <span className={WARN_CHIP}>{noZalo} Ban chưa có nhóm Zalo</span>}
           </div>
 
-          <div className={GRID}>
+          <div className={`${GRID} stagger-children`}>
             {summaries.map((s) => (
               <DepartmentCard
                 key={s.id}

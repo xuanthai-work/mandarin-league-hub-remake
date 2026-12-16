@@ -237,7 +237,7 @@ function BenefitsAdmin() {
           description="Tạo quyền lợi đầu tiên để bắt đầu cấp tài khoản Premium cho thành viên."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4.5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="stagger-children grid grid-cols-1 gap-4.5 md:grid-cols-2 lg:grid-cols-3">
           {items.map((b) => (
             <BenefitCard
               key={b.id}
@@ -341,7 +341,7 @@ function BenefitCard({
           onEdit();
         }
       }}
-      className="group relative flex cursor-pointer flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+      className="group relative flex cursor-pointer flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:translate-y-0 active:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       <div>
         <div className="flex items-start gap-3">

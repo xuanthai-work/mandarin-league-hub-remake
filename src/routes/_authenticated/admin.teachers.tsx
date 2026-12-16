@@ -289,7 +289,7 @@ function TeachersPage() {
           description="Thử xóa từ khóa hoặc chọn lại bộ lọc cấp HSK và loại giáo viên."
         />
       ) : (
-        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="stagger-children mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((t) => (
             <TeacherCard
               key={t.id}
@@ -349,7 +349,7 @@ function TeacherCard({
           onEdit();
         }
       }}
-      className={`group relative flex cursor-pointer flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
+      className={`group relative flex cursor-pointer flex-col justify-between rounded-2xl border border-border/80 bg-card p-5 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:translate-y-0 active:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
         t.status === "visible" ? "" : "opacity-75"
       }`}
     >

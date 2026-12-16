@@ -350,6 +350,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-263-DROPDOWN-MOTION`                                          | Hiệu ứng menu thả xuống                                                                                | 2026-12-16     | **PASS** | [task-ge-263-dropdown-motion.md](tasks/task-ge-263-dropdown-motion.md)                                                                                   |
 | `TASK-GE-264-ADMIN-PAGE-FADE`                                          | Fade khi chuyển trang admin                                                                            | 2026-12-16     | **PASS** | [task-ge-264-admin-page-fade.md](tasks/task-ge-264-admin-page-fade.md)                                                                                   |
 | `TASK-GE-265-SIDEBAR-INDICATOR`                                        | Nền đánh dấu trượt ở sidebar                                                                           | 2026-12-16     | **PASS** | [task-ge-265-sidebar-indicator.md](tasks/task-ge-265-sidebar-indicator.md)                                                                               |
+| `TASK-GE-266-CARD-MOTION`                                              | Card hiện lần lượt và phản hồi khi nhấn                                                                | 2026-12-16     | **PASS** | [task-ge-266-card-motion.md](tasks/task-ge-266-card-motion.md)                                                                                           |
 
 ---
 

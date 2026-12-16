@@ -313,7 +313,7 @@ function PartnersAdmin() {
           description="Thử xóa từ khóa hoặc chọn lại bộ lọc phân loại và trạng thái."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="stagger-children grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((p) => (
             <PartnerCard
               key={p.id}
@@ -388,7 +388,7 @@ function PartnerCard({
       {...interactive}
       className={`group flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs transition duration-200 ${
         p.is_active ? "" : "opacity-75"
-      } ${manager ? "cursor-pointer hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md" : ""}`}
+      } ${manager ? "cursor-pointer hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md active:translate-y-0 active:shadow-xs" : ""}`}
     >
       <div className="relative grid h-32 place-items-center border-b border-border/70 bg-white">
         {p.logo ? (
