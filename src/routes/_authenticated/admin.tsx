@@ -12,7 +12,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { AnimatePresence, LazyMotion, domAnimation, m, MotionConfig } from "motion/react";
-import { DRAWER_MOTION } from "@/components/admin/kit/overlay-motion";
+import { DRAWER_MOTION, PAGE_FADE } from "@/components/admin/kit/overlay-motion";
 import { supabase } from "@/integrations/supabase/client";
 import {
   ADMIN_SECTIONS,
@@ -388,6 +388,7 @@ function AdminLayout() {
       return next;
     });
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const routeId = useRouterState({ select: (s) => s.matches[s.matches.length - 1]?.routeId });
 
   const signOut = async () => {
     clearPendingTasksSeen(access.data?.memberId);
@@ -545,19 +546,26 @@ function AdminLayout() {
                     </div>
                   </header>
 
-                  {blockedHere ? (
-                    <div className="mx-auto max-w-md px-4 py-20 text-center">
-                      <ShieldAlert className="mx-auto h-10 w-10 text-destructive" />
-                      <h1 className="mt-4 text-xl font-bold">
-                        Bạn chưa được cấp quyền cho mục này
-                      </h1>
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        Chỉ các mục hiển thị ở thanh bên trái thuộc phạm vi quyền của bạn.
-                      </p>
-                    </div>
-                  ) : (
-                    <Outlet />
-                  )}
+                  <m.div
+                    key={routeId}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={PAGE_FADE}
+                  >
+                    {blockedHere ? (
+                      <div className="mx-auto max-w-md px-4 py-20 text-center">
+                        <ShieldAlert className="mx-auto h-10 w-10 text-destructive" />
+                        <h1 className="mt-4 text-xl font-bold">
+                          Bạn chưa được cấp quyền cho mục này
+                        </h1>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          Chỉ các mục hiển thị ở thanh bên trái thuộc phạm vi quyền của bạn.
+                        </p>
+                      </div>
+                    ) : (
+                      <Outlet />
+                    )}
+                  </m.div>
                 </main>
               </div>
             </div>

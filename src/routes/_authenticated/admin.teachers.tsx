@@ -711,7 +711,7 @@ function TeacherDrawer({
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="start"
-                    className="w-[--radix-dropdown-menu-trigger-width] min-w-[180px] rounded-xl p-1"
+                    className="w-(--radix-dropdown-menu-trigger-width) min-w-[180px] rounded-xl p-1"
                   >
                     {LEVELS.map((l) => {
                       const checked = value.teaching_levels.includes(l);

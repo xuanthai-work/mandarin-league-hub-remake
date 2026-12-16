@@ -348,6 +348,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-261-LOADING-DELAY`                                            | Trễ 250ms cho thanh tải và khung xương                                                                 | 2026-12-16     | **PASS** | [task-ge-261-loading-delay.md](tasks/task-ge-261-loading-delay.md)                                                                                       |
 | `TASK-GE-262-OVERLAY-MOTION`                                           | Hiệu ứng mở đóng modal, drawer, menu mobile                                                            | 2026-12-16     | **PASS** | [task-ge-262-overlay-motion.md](tasks/task-ge-262-overlay-motion.md)                                                                                     |
 | `TASK-GE-263-DROPDOWN-MOTION`                                          | Hiệu ứng menu thả xuống                                                                                | 2026-12-16     | **PASS** | [task-ge-263-dropdown-motion.md](tasks/task-ge-263-dropdown-motion.md)                                                                                   |
+| `TASK-GE-264-ADMIN-PAGE-FADE`                                          | Fade khi chuyển trang admin                                                                            | 2026-12-16     | **PASS** | [task-ge-264-admin-page-fade.md](tasks/task-ge-264-admin-page-fade.md)                                                                                   |
 
 ---
 
