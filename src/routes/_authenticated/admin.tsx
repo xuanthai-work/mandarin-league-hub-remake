@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, LazyMotion, domAnimation, m, MotionConfig } from "motion/react";
 import { DRAWER_MOTION, PAGE_FADE } from "@/components/admin/kit/overlay-motion";
+import { NavIndicator } from "@/components/admin/kit/NavIndicator";
 import { supabase } from "@/integrations/supabase/client";
 import {
   ADMIN_SECTIONS,
@@ -181,8 +182,7 @@ export function useAdminAccess() {
 
 const NAV_ITEM =
   "group relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-muted-foreground transition-all duration-150 hover:bg-accent/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50";
-const NAV_ACTIVE =
-  "border border-border/80 bg-background font-semibold text-foreground shadow-2xs [&_svg]:text-primary";
+const NAV_ACTIVE = "font-semibold text-foreground hover:bg-transparent! [&_svg]:text-primary";
 
 /** Groups the user collapsed stay collapsed across reloads; the active group always opens. */
 const COLLAPSE_KEY = "tml_admin_collapsed_groups";
@@ -263,66 +263,69 @@ function SidebarPanel({
         aria-label="Điều hướng quản trị"
         className="custom-scrollbar min-h-0 flex-1 overflow-y-auto pl-3 pr-2 pb-4"
       >
-        <div className="px-1 pt-2">
-          <Link
-            to="/admin"
-            activeOptions={{ exact: true }}
-            className={NAV_ITEM}
-            activeProps={{ className: NAV_ACTIVE, "aria-current": "page" }}
-            onClick={onNavigate}
-          >
-            <OVERVIEW_ICON className="h-4 w-4 shrink-0" strokeWidth={1.75} /> Tổng quan
-          </Link>
-        </div>
-        {groups.map((g) => {
-          const key = g.title ?? "group";
-          const active = !!currentSlug && g.sections.some((s) => s.slug === currentSlug);
-          const isCollapsed = !active && !!collapsed[key];
-          const panelId = `nav-group-${g.sections[0]?.slug ?? key}`;
-          return (
-            <div key={key}>
-              {g.title && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => onToggleGroup(key)}
-                  aria-expanded={!isCollapsed}
-                  aria-controls={panelId}
-                  className="h-auto w-full justify-between gap-2 rounded-lg px-3 pt-5 pb-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 hover:bg-transparent hover:text-foreground [&_svg]:size-3.5"
+        <div className="relative">
+          <NavIndicator />
+          <div className="px-1 pt-2">
+            <Link
+              to="/admin"
+              activeOptions={{ exact: true }}
+              className={NAV_ITEM}
+              activeProps={{ className: NAV_ACTIVE, "aria-current": "page" }}
+              onClick={onNavigate}
+            >
+              <OVERVIEW_ICON className="h-4 w-4 shrink-0" strokeWidth={1.75} /> Tổng quan
+            </Link>
+          </div>
+          {groups.map((g) => {
+            const key = g.title ?? "group";
+            const active = !!currentSlug && g.sections.some((s) => s.slug === currentSlug);
+            const isCollapsed = !active && !!collapsed[key];
+            const panelId = `nav-group-${g.sections[0]?.slug ?? key}`;
+            return (
+              <div key={key}>
+                {g.title && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => onToggleGroup(key)}
+                    aria-expanded={!isCollapsed}
+                    aria-controls={panelId}
+                    className="h-auto w-full justify-between gap-2 rounded-lg px-3 pt-5 pb-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 hover:bg-transparent hover:text-foreground [&_svg]:size-3.5"
+                  >
+                    <span>{g.title}</span>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`shrink-0 transition-transform duration-200 ${isCollapsed ? "-rotate-90 text-muted-foreground/60" : "rotate-0 text-muted-foreground"}`}
+                    />
+                  </Button>
+                )}
+                <div
+                  id={panelId}
+                  className={`grid transition-[grid-template-rows] duration-200 ${isCollapsed ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}
                 >
-                  <span>{g.title}</span>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={`shrink-0 transition-transform duration-200 ${isCollapsed ? "-rotate-90 text-muted-foreground/60" : "rotate-0 text-muted-foreground"}`}
-                  />
-                </Button>
-              )}
-              <div
-                id={panelId}
-                className={`grid transition-[grid-template-rows] duration-200 ${isCollapsed ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}
-              >
-                <div className="overflow-hidden">
-                  {/* p-1 keeps the rounded-xl border and shadow clear of the clipping edge. */}
-                  <div className="space-y-0.5 p-1" inert={isCollapsed || undefined}>
-                    {g.sections.map((s) => (
-                      <Link
-                        key={s.slug}
-                        to="/admin/$section"
-                        params={{ section: s.slug }}
-                        className={NAV_ITEM}
-                        activeProps={{ className: NAV_ACTIVE, "aria-current": "page" }}
-                        onClick={onNavigate}
-                      >
-                        <s.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                        <span className="truncate">{s.label}</span>
-                      </Link>
-                    ))}
+                  <div className="overflow-hidden">
+                    {/* p-1 keeps the rounded-xl border and shadow clear of the clipping edge. */}
+                    <div className="space-y-0.5 p-1" inert={isCollapsed || undefined}>
+                      {g.sections.map((s) => (
+                        <Link
+                          key={s.slug}
+                          to="/admin/$section"
+                          params={{ section: s.slug }}
+                          className={NAV_ITEM}
+                          activeProps={{ className: NAV_ACTIVE, "aria-current": "page" }}
+                          onClick={onNavigate}
+                        >
+                          <s.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                          <span className="truncate">{s.label}</span>
+                        </Link>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </nav>
 
       <div className="shrink-0 p-3">
