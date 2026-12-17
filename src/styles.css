@@ -1575,3 +1575,39 @@
     transform: translateY(8px);
   }
 }
+
+/* Scoped trial theme for /login; keep :root and .portal-* untouched until site-wide approval. */
+.tml-login {
+  --tml-brand: #0087db;
+  --tml-accent: #15b8ea;
+  --tml-primary: #005edb;
+  --tml-hover: #0049ad;
+  --tml-heading: #081e48;
+  --tml-body: #34445c;
+  --tml-border: #c7d4e4;
+  --tml-surface: #ffffff;
+  --tml-tint: #eff8ff;
+  --tml-error: #b42318;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--tml-tint);
+  color: var(--tml-body);
+}
+.tml-login-stage {
+  position: relative;
+  flex: 1;
+}
+.tml-login-art {
+  height: 38svh;
+  min-height: 220px;
+  background: url("/login-bg.jpg") 32% center / cover no-repeat;
+}
+@media (min-width: 768px) {
+  .tml-login-art {
+    position: absolute;
+    inset: 0;
+    height: auto;
+    min-height: 0;
+  }
+}

@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Lock, Mail } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import logoClear from "@/assets/tml-logo-transparent.png";
+import { HomeLink } from "@/components/site/HomeLink";
 import { ButtonSpinner } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { isResetSendFailure } from "@/lib/password-reset";
@@ -30,6 +32,7 @@ function LoginPage() {
   const [mode, setMode] = useState<"login" | "forgot">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
@@ -75,72 +78,171 @@ function LoginPage() {
     navigate({ to: dest });
   };
 
-  const inp = "w-full rounded-lg border border-input bg-background px-4 py-3";
+  const inp =
+    "w-full rounded-[10px] border border-[var(--tml-border)] bg-[var(--tml-surface)] py-3 pl-11 pr-4 text-[var(--tml-heading)] placeholder:text-[var(--tml-body)]/70 focus-visible:border-[var(--tml-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tml-primary)]/40";
   return (
-    <section className="portal-ai flex min-h-screen items-center justify-center px-4 py-16">
-      <div className="portal-glass mx-auto w-full max-w-md rounded-2xl p-8">
-        <p className="mb-4 text-center text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">
-          TML · Internal Portal
-        </p>
-        <img
-          src="/logo.svg"
-          alt="TML"
-          className="mx-auto h-16 w-16 rounded-full border-2 border-[#00adef] bg-background object-cover shadow-md"
-        />
-        <h1 className="mt-4 text-center text-2xl font-bold text-primary-deep">
-          {mode === "login" ? "Cổng nội bộ" : "Quên mật khẩu"}
-        </h1>
-        <p className="mt-1 text-center text-sm text-muted-foreground">
-          Chỉ dành cho tài khoản do TML cấp.
-        </p>
-        <form onSubmit={submit} className="mt-8 space-y-4">
-          <input
-            type="email"
-            required
-            autoComplete="email"
-            placeholder="Email đăng nhập"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={inp}
+    <section className="tml-login">
+      <header className="relative z-20 flex h-16 items-center justify-between border-b border-[var(--tml-border)] bg-[var(--tml-surface)]/95 px-4 backdrop-blur-sm sm:px-6 lg:px-10">
+        <div className="flex items-center gap-3">
+          <img src={logoClear} alt="The Mandarin League" className="h-10 w-auto" />
+          <span className="text-sm font-bold text-[var(--tml-heading)] sm:text-base">
+            The Mandarin League
+          </span>
+          <span
+            className="hidden h-4 w-px bg-[var(--tml-border)] sm:inline-block"
+            aria-hidden="true"
           />
-          {mode === "login" && (
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              placeholder="Mật khẩu"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={inp}
-            />
-          )}
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          {info && <p className="text-sm text-success">{info}</p>}
-          <button
-            disabled={busy}
-            aria-busy={busy || undefined}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground disabled:opacity-60"
-          >
-            {busy ? (
-              <ButtonSpinner />
-            ) : mode === "login" ? (
-              <Lock className="h-4 w-4" />
-            ) : (
-              <Mail className="h-4 w-4" />
-            )}
-            {busy ? "Đang xử lý…" : mode === "login" ? "Đăng nhập" : "Gửi liên kết đặt lại"}
-          </button>
-        </form>
-        <button
-          onClick={() => {
-            setMode(mode === "login" ? "forgot" : "login");
-            setError("");
-            setInfo("");
-          }}
-          className="mt-4 w-full text-center text-sm text-primary underline"
-        >
-          {mode === "login" ? "Quên mật khẩu?" : "Quay lại đăng nhập"}
-        </button>
+          <span className="hidden text-sm font-medium text-[var(--tml-body)] sm:inline">
+            Liên Đoàn Hán Ngữ
+          </span>
+        </div>
+        <span className="hidden text-sm font-bold text-[var(--tml-heading)] md:block">
+          Cổng thông tin nội bộ
+        </span>
+        <HomeLink className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--tml-primary)] transition-colors hover:text-[var(--tml-hover)]">
+          Về website TML
+          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </HomeLink>
+      </header>
+
+      <div className="tml-login-stage md:flex md:items-center md:justify-end md:px-[8vw] md:py-10">
+        <div className="tml-login-art" aria-hidden="true" />
+
+        <div className="pointer-events-none absolute left-[17vw] top-[10%] z-10 hidden lg:block">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--tml-primary)]">
+            THE MANDARIN LEAGUE
+          </p>
+          <div className="mt-2 h-0.5 w-10 bg-[var(--tml-accent)]" aria-hidden="true" />
+          <h2 className="mt-4 whitespace-nowrap text-4xl font-bold leading-tight text-[var(--tml-heading)] xl:text-5xl">
+            Kết nối tri thức.
+            <br />
+            Mở rộng tương lai.
+          </h2>
+        </div>
+
+        <div className="relative z-10 mx-auto w-full max-w-[480px] px-4 pb-8 pt-6 md:mx-0 md:px-0 md:py-0">
+          <div className="rounded-2xl border border-[var(--tml-border)] bg-[var(--tml-surface)]/95 p-6 shadow-xl backdrop-blur-sm sm:p-8">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--tml-primary)]">
+              TML · Internal Portal
+            </p>
+            <div className="mt-2 h-0.5 w-8 bg-[var(--tml-accent)]" aria-hidden="true" />
+            <h1 className="mt-4 text-3xl font-bold text-[var(--tml-heading)]">
+              {mode === "login" ? "Cổng nội bộ" : "Quên mật khẩu"}
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--tml-body)]">
+              {mode === "login"
+                ? "Đăng nhập bằng tài khoản do TML cấp."
+                : "Nhập email để nhận liên kết đặt lại mật khẩu."}
+            </p>
+
+            <form onSubmit={submit} className="mt-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="login-email"
+                  className="mb-1.5 block text-sm font-semibold text-[var(--tml-heading)]"
+                >
+                  Email
+                </label>
+                <div className="relative">
+                  <Mail
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tml-body)]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="login-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    placeholder="Email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={inp}
+                  />
+                </div>
+              </div>
+
+              {mode === "login" && (
+                <div>
+                  <label
+                    htmlFor="login-password"
+                    className="mb-1.5 block text-sm font-semibold text-[var(--tml-heading)]"
+                  >
+                    Mật khẩu
+                  </label>
+                  <div className="relative">
+                    <Lock
+                      className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--tml-body)]"
+                      aria-hidden="true"
+                    />
+                    <input
+                      id="login-password"
+                      type={showPassword ? "text" : "password"}
+                      required
+                      autoComplete="current-password"
+                      placeholder="Mật khẩu"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className={`${inp} pr-12`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                      aria-pressed={showPassword}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--tml-body)] hover:text-[var(--tml-heading)] focus-visible:outline-2 focus-visible:outline-[var(--tml-primary)]"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="text-center sm:text-right">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode(mode === "login" ? "forgot" : "login");
+                    setError("");
+                    setInfo("");
+                  }}
+                  className="text-sm text-[var(--tml-primary)] underline hover:text-[var(--tml-hover)]"
+                >
+                  {mode === "login" ? "Quên mật khẩu?" : "Quay lại đăng nhập"}
+                </button>
+              </div>
+
+              {error && <p className="text-sm text-[var(--tml-error)]">{error}</p>}
+              {info && <p className="text-sm text-success">{info}</p>}
+
+              <button
+                type="submit"
+                disabled={busy}
+                aria-busy={busy || undefined}
+                className="relative inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-[var(--tml-primary)] px-6 py-3 font-semibold text-[var(--tml-surface)] transition-colors hover:bg-[var(--tml-hover)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--tml-heading)] disabled:opacity-60"
+              >
+                {busy && <ButtonSpinner />}
+                <span>
+                  {busy ? "Đang xử lý…" : mode === "login" ? "Đăng nhập" : "Gửi liên kết đặt lại"}
+                </span>
+                {!busy && <ArrowRight className="absolute right-4 h-4 w-4" aria-hidden="true" />}
+              </button>
+            </form>
+
+            <p className="mt-6 border-t border-[var(--tml-border)] pt-4 text-center text-sm text-[var(--tml-body)]">
+              Cần hỗ trợ?{" "}
+              <a
+                href="mailto:community@themandarinleague.com"
+                className="font-medium text-[var(--tml-primary)] underline hover:text-[var(--tml-hover)]"
+              >
+                Liên hệ quản trị viên
+              </a>
+            </p>
+          </div>
+        </div>
+
+        <p className="relative z-10 pb-6 text-center text-xs text-[var(--tml-body)] md:absolute md:bottom-4 md:left-1/2 md:-translate-x-1/2 md:pb-0 md:text-[var(--tml-heading)]">
+          © {new Date().getFullYear()} The Mandarin League
+        </p>
       </div>
     </section>
   );

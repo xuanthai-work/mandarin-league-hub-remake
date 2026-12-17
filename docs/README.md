@@ -354,6 +354,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-267-REMOVE-LIBRARY-QR`                                        | Gỡ luồng Thư viện và QR trên thẻ                                                                       | 2026-12-16     | **PASS** | [task-ge-267-remove-library-qr.md](tasks/task-ge-267-remove-library-qr.md)                                                                               |
 | `TASK-GE-268-PERMISSION-PILL-WRAP`                                     | Nhãn quyền dài tự xuống dòng                                                                           | 2026-12-16     | **PASS** | [task-ge-268-permission-pill-wrap.md](tasks/task-ge-268-permission-pill-wrap.md)                                                                         |
 | `TASK-GE-269-VERTICAL-PASS-FIT-SCREEN`                                 | Thẻ đứng vừa trọn màn hình                                                                             | 2026-12-16     | **PASS** | [task-ge-269-vertical-pass-fit-screen.md](tasks/task-ge-269-vertical-pass-fit-screen.md)                                                                 |
+| `TASK-GE-270-LOGIN-TML-THEME`                                          | Giao diện đăng nhập theo theme TML mới                                                                 | 2026-12-17     | **PASS** | [task-ge-270-login-tml-theme.md](tasks/task-ge-270-login-tml-theme.md)                                                                                   |
 
 ---
 
