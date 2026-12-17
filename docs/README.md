@@ -361,6 +361,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-274-LOGIN-HANGING-LOGO-TAB`                                   | Tab logo treo ở thanh trên trang đăng nhập                                                             | 2026-12-17     | **PASS** | [task-ge-274-login-hanging-logo-tab.md](tasks/task-ge-274-login-hanging-logo-tab.md)                                                                     |
 | `TASK-GE-275-LOGIN-TIME-OF-DAY-THEME`                                  | Nền đăng nhập đổi theo giờ trong ngày                                                                  | 2026-12-17     | **PASS** | [task-ge-275-login-time-of-day-theme.md](tasks/task-ge-275-login-time-of-day-theme.md)                                                                   |
 | `TASK-GE-276-LOGIN-DAWN-SCENE`                                         | Thêm cảnh bình minh cho nền đăng nhập                                                                  | 2026-12-17     | **PASS** | [task-ge-276-login-dawn-scene.md](tasks/task-ge-276-login-dawn-scene.md)                                                                                 |
+| `TASK-GE-277-LOGIN-TWO-LAYER-CROSSFADE`                                | Cross-fade nền đăng nhập chỉ giữa hai ảnh                                                              | 2026-12-17     | **PASS** | [task-ge-277-login-two-layer-crossfade.md](tasks/task-ge-277-login-two-layer-crossfade.md)                                                               |
 
 ---
 

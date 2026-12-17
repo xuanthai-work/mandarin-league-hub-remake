@@ -49,7 +49,24 @@ function LoginPage() {
   const [busy, setBusy] = useState(false);
   const { phase, settled } = useDayPhase();
   const [idle, setIdle] = useState(false);
-  const phaseIndex = phase ? DAY_PHASES.indexOf(phase) : -1;
+  const [layers, setLayers] = useState<{ current: number; previous: number | null }>({
+    current: -1,
+    previous: null,
+  });
+
+  useEffect(() => {
+    if (!phase) return;
+    const next = DAY_PHASES.indexOf(phase);
+    setLayers((s) =>
+      s.current === next ? s : { current: next, previous: s.current >= 0 ? s.current : null },
+    );
+  }, [phase]);
+
+  useEffect(() => {
+    if (layers.previous === null) return;
+    const id = setTimeout(() => setLayers((s) => ({ ...s, previous: null })), 2100);
+    return () => clearTimeout(id);
+  }, [layers.previous]);
 
   useEffect(() => {
     if (!phase || idle) return;
@@ -138,15 +155,22 @@ function LoginPage() {
           data-ready={phase ? "true" : "false"}
           data-settled={settled ? "true" : "false"}
         >
-          {LOGIN_ART.map((src, i) => (
-            <img
-              key={src}
-              src={i === phaseIndex || idle ? src : undefined}
-              alt=""
-              decoding="async"
-              style={{ opacity: i <= phaseIndex ? 1 : 0 }}
-            />
-          ))}
+          {LOGIN_ART.map((src, i) => {
+            const isCurrent = i === layers.current;
+            const isPrevious = i === layers.previous;
+            return (
+              <img
+                key={src}
+                src={isCurrent || isPrevious || idle ? src : undefined}
+                alt=""
+                decoding="async"
+                style={{
+                  opacity: isCurrent || isPrevious ? 1 : 0,
+                  zIndex: isCurrent ? 2 : isPrevious ? 1 : 0,
+                }}
+              />
+            );
+          })}
         </div>
 
         <div className="pointer-events-none absolute left-[17vw] top-[10%] z-10 hidden lg:block">
