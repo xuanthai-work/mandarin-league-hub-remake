@@ -124,7 +124,7 @@ function LoginPage() {
       data-phase={phase ?? "day"}
       data-settled={settled ? "true" : "false"}
     >
-      <header className="relative z-20 flex h-16 items-center justify-between gap-3 border-b border-[var(--tml-border)] bg-[var(--tml-surface)]/95 px-4 backdrop-blur-sm sm:px-6 lg:px-10">
+      <header className="tml-login-glass relative z-20 flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
         <div className="flex min-w-0 items-center pl-[76px] sm:pl-[112px]">
           <span className="absolute left-4 top-0 flex h-[84px] w-16 items-center justify-center rounded-b-[18px] bg-[var(--tml-surface)] shadow-[6px_9px_16px_rgba(8,30,72,0.35)] sm:left-6 sm:h-[120px] sm:w-[100px] sm:rounded-b-[26px] sm:shadow-[8px_12px_22px_rgba(8,30,72,0.38)] lg:left-10">
             <img
@@ -134,21 +134,21 @@ function LoginPage() {
             />
           </span>
           <div className="min-w-0 leading-tight">
-            <p className="text-sm font-bold text-[var(--tml-heading)] sm:text-base">
+            <p className="tml-login-fade text-sm font-bold text-[var(--tml-nav-text)] sm:text-base">
               The Mandarin League
             </p>
-            <p className="hidden text-sm font-medium text-[var(--tml-body)] sm:block">
+            <p className="tml-login-fade hidden text-sm font-medium text-[var(--tml-nav-sub)] sm:block">
               Liên Đoàn Hán Ngữ
             </p>
           </div>
         </div>
-        <HomeLink className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-[var(--tml-primary)] transition-colors hover:text-[var(--tml-hover)]">
+        <HomeLink className="tml-login-fade inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-[var(--tml-nav-link)] hover:text-[var(--tml-nav-link-hover)]">
           Về website TML
           <ArrowUpRight className="hidden h-4 w-4 sm:block" aria-hidden="true" />
         </HomeLink>
       </header>
 
-      <div className="tml-login-stage md:flex md:items-center md:justify-end md:px-[8vw] md:py-10">
+      <div className="tml-login-stage md:flex md:items-center md:justify-end md:px-[8vw] md:pb-10 md:pt-[calc(2.5rem+4rem)]">
         <div
           className="tml-login-art"
           aria-hidden="true"
@@ -173,7 +173,7 @@ function LoginPage() {
           })}
         </div>
 
-        <div className="pointer-events-none absolute left-[17vw] top-[10%] z-10 hidden lg:block">
+        <div className="pointer-events-none absolute left-[17vw] top-[calc(10%+3.6rem)] z-10 hidden lg:block">
           <p className="tml-login-fade text-xs font-semibold uppercase tracking-[0.2em] text-[var(--tml-tag-kicker)]">
             THE MANDARIN LEAGUE
           </p>

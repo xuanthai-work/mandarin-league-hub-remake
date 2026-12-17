@@ -1592,6 +1592,12 @@
   --tml-tag-kicker: var(--tml-primary);
   --tml-tag-title: var(--tml-heading);
   --tml-foot: var(--tml-body);
+  --tml-glass: rgb(255 255 255 / 0.5);
+  --tml-glass-border: rgb(255 255 255 / 0.55);
+  --tml-nav-text: var(--tml-heading);
+  --tml-nav-sub: var(--tml-body);
+  --tml-nav-link: var(--tml-primary);
+  --tml-nav-link-hover: var(--tml-hover);
   display: flex;
   flex-direction: column;
   min-height: 100svh;
@@ -1602,12 +1608,13 @@
 .tml-login-stage {
   position: relative;
   flex: 1;
+  margin-top: -4rem;
 }
 .tml-login-art {
   position: relative;
   overflow: hidden;
-  height: 26svh;
-  min-height: 160px;
+  height: calc(34svh + 4rem);
+  min-height: calc(200px + 4rem);
   opacity: 0;
   transition: opacity 0.8s ease-out;
 }
@@ -1639,26 +1646,45 @@
 }
 .tml-login[data-phase="dawn"] {
   --tml-page: #f1efff;
+  --tml-glass: rgb(248 246 255 / 0.5);
 }
 .tml-login[data-phase="sunset"] {
   --tml-page: #fff3e6;
+  --tml-glass: rgb(255 246 236 / 0.5);
 }
 .tml-login[data-phase="night"] {
   --tml-page: #0a1a3d;
   --tml-tag-kicker: #8fd3ff;
   --tml-tag-title: #ffffff;
   --tml-foot: #d6e2f7;
+  --tml-glass: rgb(10 26 61 / 0.5);
+  --tml-glass-border: rgb(143 211 255 / 0.25);
+  --tml-nav-text: #ffffff;
+  --tml-nav-sub: #d6e2f7;
+  --tml-nav-link: #8fd3ff;
+  --tml-nav-link-hover: #ffffff;
+}
+.tml-login-glass {
+  background-color: var(--tml-glass);
+  border-bottom: 1px solid var(--tml-glass-border);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  transition:
+    background-color 2s ease-in-out,
+    border-color 2s ease-in-out;
 }
 .tml-login-fade {
   transition: color 2s ease-in-out;
 }
 .tml-login[data-settled="false"],
-.tml-login[data-settled="false"] .tml-login-fade {
+.tml-login[data-settled="false"] .tml-login-fade,
+.tml-login[data-settled="false"] .tml-login-glass {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .tml-login,
   .tml-login-fade,
+  .tml-login-glass,
   .tml-login-art img {
     transition-duration: 0.3s;
   }
