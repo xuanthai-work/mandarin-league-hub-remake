@@ -358,6 +358,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-271-LOGIN-HEADER-DROP-TITLE`                                  | Bỏ chữ giữa thanh trên trang đăng nhập                                                                 | 2026-12-17     | **PASS** | [task-ge-271-login-header-drop-title.md](tasks/task-ge-271-login-header-drop-title.md)                                                                   |
 | `TASK-GE-272-LOGIN-MOBILE-ART-SHORTER`                                 | Ảnh đăng nhập trên điện thoại thấp hơn                                                                 | 2026-12-17     | **PASS** | [task-ge-272-login-mobile-art-shorter.md](tasks/task-ge-272-login-mobile-art-shorter.md)                                                                 |
 | `TASK-GE-273-LOGIN-REMEMBER-ME`                                        | Ghi nhớ đăng nhập                                                                                      | 2026-12-17     | **PASS** | [task-ge-273-login-remember-me.md](tasks/task-ge-273-login-remember-me.md)                                                                               |
+| `TASK-GE-274-LOGIN-HANGING-LOGO-TAB`                                   | Tab logo treo ở thanh trên trang đăng nhập                                                             | 2026-12-17     | **PASS** | [task-ge-274-login-hanging-logo-tab.md](tasks/task-ge-274-login-hanging-logo-tab.md)                                                                     |
 
 ---
 

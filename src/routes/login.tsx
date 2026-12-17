@@ -86,22 +86,26 @@ function LoginPage() {
   return (
     <section className="tml-login">
       <header className="relative z-20 flex h-16 items-center justify-between border-b border-[var(--tml-border)] bg-[var(--tml-surface)]/95 px-4 backdrop-blur-sm sm:px-6 lg:px-10">
-        <div className="flex items-center gap-3">
-          <img src={logoClear} alt="The Mandarin League" className="h-10 w-auto" />
-          <span className="text-sm font-bold text-[var(--tml-heading)] sm:text-base">
-            The Mandarin League
+        <div className="flex min-w-0 items-center pl-[76px] sm:pl-[112px]">
+          <span className="absolute left-4 top-0 flex h-[84px] w-16 items-center justify-center rounded-b-[18px] bg-[var(--tml-surface)] shadow-[6px_9px_16px_rgba(8,30,72,0.35)] sm:left-6 sm:h-[120px] sm:w-[100px] sm:rounded-b-[26px] sm:shadow-[8px_12px_22px_rgba(8,30,72,0.38)] lg:left-10">
+            <img
+              src={logoClear}
+              alt="The Mandarin League"
+              className="h-12 w-12 sm:h-[76px] sm:w-[76px]"
+            />
           </span>
-          <span
-            className="hidden h-4 w-px bg-[var(--tml-border)] sm:inline-block"
-            aria-hidden="true"
-          />
-          <span className="hidden text-sm font-medium text-[var(--tml-body)] sm:inline">
-            Liên Đoàn Hán Ngữ
-          </span>
+          <div className="min-w-0 leading-tight">
+            <p className="text-sm font-bold text-[var(--tml-heading)] sm:text-base">
+              The Mandarin League
+            </p>
+            <p className="hidden text-sm font-medium text-[var(--tml-body)] sm:block">
+              Liên Đoàn Hán Ngữ
+            </p>
+          </div>
         </div>
-        <HomeLink className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--tml-primary)] transition-colors hover:text-[var(--tml-hover)]">
+        <HomeLink className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-[var(--tml-primary)] transition-colors hover:text-[var(--tml-hover)]">
           Về website TML
-          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowUpRight className="hidden h-4 w-4 sm:block" aria-hidden="true" />
         </HomeLink>
       </header>
 
