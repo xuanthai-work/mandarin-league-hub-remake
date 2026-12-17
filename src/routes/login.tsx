@@ -5,6 +5,7 @@ import logoClear from "@/assets/tml-logo-transparent.png";
 import { HomeLink } from "@/components/site/HomeLink";
 import { ButtonSpinner } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { setRememberLogin } from "@/integrations/supabase/previewAuthStorage";
 import { isResetSendFailure } from "@/lib/password-reset";
 import { routeAfterLogin } from "@/lib/portal";
 
@@ -33,6 +34,7 @@ function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
@@ -56,6 +58,7 @@ function LoginPage() {
         "Nếu email đã được TML cấp tài khoản, bạn sẽ nhận được liên kết đặt lại mật khẩu.",
       );
     }
+    setRememberLogin(remember);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       setBusy(false);
@@ -194,7 +197,18 @@ function LoginPage() {
                 </div>
               )}
 
-              <div className="text-center sm:text-right">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {mode === "login" && (
+                  <label className="flex items-center gap-2 text-sm text-[var(--tml-body)]">
+                    <input
+                      type="checkbox"
+                      checked={remember}
+                      onChange={(e) => setRemember(e.target.checked)}
+                      className="h-4 w-4 rounded border-[var(--tml-border)] accent-[var(--tml-primary)]"
+                    />
+                    Ghi nhớ đăng nhập
+                  </label>
+                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -202,7 +216,7 @@ function LoginPage() {
                     setError("");
                     setInfo("");
                   }}
-                  className="text-sm text-[var(--tml-primary)] underline hover:text-[var(--tml-hover)]"
+                  className="ml-auto text-sm text-[var(--tml-primary)] underline hover:text-[var(--tml-hover)]"
                 >
                   {mode === "login" ? "Quên mật khẩu?" : "Quay lại đăng nhập"}
                 </button>
