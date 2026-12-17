@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import logoClear from "@/assets/tml-logo-transparent.png";
 import { HomeLink } from "@/components/site/HomeLink";
@@ -8,6 +8,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { setRememberLogin } from "@/integrations/supabase/previewAuthStorage";
 import { isResetSendFailure } from "@/lib/password-reset";
 import { routeAfterLogin } from "@/lib/portal";
+import { DAY_PHASES } from "@/lib/time-of-day";
+import { useDayPhase } from "@/lib/use-day-phase";
+
+const LOGIN_ART = ["/login-bg.jpg", "/login-bg-sunset.jpg", "/login-bg-night.jpg"] as const;
 
 export const Route = createFileRoute("/login")({
   staticData: { sitemap: false },
@@ -38,6 +42,15 @@ function LoginPage() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
+  const { phase, settled } = useDayPhase();
+  const [idle, setIdle] = useState(false);
+  const phaseIndex = phase ? DAY_PHASES.indexOf(phase) : -1;
+
+  useEffect(() => {
+    if (!phase || idle) return;
+    const id = setTimeout(() => setIdle(true), 1500);
+    return () => clearTimeout(id);
+  }, [phase, idle]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,8 +97,12 @@ function LoginPage() {
   const inp =
     "w-full rounded-[10px] border border-[var(--tml-border)] bg-[var(--tml-surface)] py-3 pl-11 pr-4 text-[var(--tml-heading)] placeholder:text-[var(--tml-body)]/70 focus-visible:border-[var(--tml-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--tml-primary)]/40";
   return (
-    <section className="tml-login">
-      <header className="relative z-20 flex h-16 items-center justify-between border-b border-[var(--tml-border)] bg-[var(--tml-surface)]/95 px-4 backdrop-blur-sm sm:px-6 lg:px-10">
+    <section
+      className="tml-login"
+      data-phase={phase ?? "day"}
+      data-settled={settled ? "true" : "false"}
+    >
+      <header className="relative z-20 flex h-16 items-center justify-between gap-3 border-b border-[var(--tml-border)] bg-[var(--tml-surface)]/95 px-4 backdrop-blur-sm sm:px-6 lg:px-10">
         <div className="flex min-w-0 items-center pl-[76px] sm:pl-[112px]">
           <span className="absolute left-4 top-0 flex h-[84px] w-16 items-center justify-center rounded-b-[18px] bg-[var(--tml-surface)] shadow-[6px_9px_16px_rgba(8,30,72,0.35)] sm:left-6 sm:h-[120px] sm:w-[100px] sm:rounded-b-[26px] sm:shadow-[8px_12px_22px_rgba(8,30,72,0.38)] lg:left-10">
             <img
@@ -110,14 +127,29 @@ function LoginPage() {
       </header>
 
       <div className="tml-login-stage md:flex md:items-center md:justify-end md:px-[8vw] md:py-10">
-        <div className="tml-login-art" aria-hidden="true" />
+        <div
+          className="tml-login-art"
+          aria-hidden="true"
+          data-ready={phase ? "true" : "false"}
+          data-settled={settled ? "true" : "false"}
+        >
+          {LOGIN_ART.map((src, i) => (
+            <img
+              key={src}
+              src={i === phaseIndex || idle ? src : undefined}
+              alt=""
+              decoding="async"
+              style={{ opacity: i <= phaseIndex ? 1 : 0 }}
+            />
+          ))}
+        </div>
 
         <div className="pointer-events-none absolute left-[17vw] top-[10%] z-10 hidden lg:block">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--tml-primary)]">
+          <p className="tml-login-fade text-xs font-semibold uppercase tracking-[0.2em] text-[var(--tml-tag-kicker)]">
             THE MANDARIN LEAGUE
           </p>
           <div className="mt-2 h-0.5 w-10 bg-[var(--tml-accent)]" aria-hidden="true" />
-          <h2 className="mt-4 whitespace-nowrap text-4xl font-bold leading-tight text-[var(--tml-heading)] xl:text-5xl">
+          <h2 className="tml-login-fade mt-4 whitespace-nowrap text-4xl font-bold leading-tight text-[var(--tml-tag-title)] [text-shadow:0_2px_12px_rgba(0,0,0,0.35)] xl:text-5xl">
             Kết nối tri thức.
             <br />
             Mở rộng tương lai.
@@ -255,7 +287,7 @@ function LoginPage() {
           </div>
         </div>
 
-        <p className="relative z-10 pb-6 text-center text-xs text-[var(--tml-body)] md:absolute md:bottom-4 md:left-1/2 md:-translate-x-1/2 md:pb-0 md:text-[var(--tml-heading)]">
+        <p className="tml-login-fade relative z-10 pb-6 text-center text-xs text-[var(--tml-foot)] md:absolute md:bottom-4 md:left-1/2 md:-translate-x-1/2 md:pb-0">
           © {new Date().getFullYear()} The Mandarin League
         </p>
       </div>

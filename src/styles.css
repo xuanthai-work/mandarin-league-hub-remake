@@ -1588,26 +1588,75 @@
   --tml-surface: #ffffff;
   --tml-tint: #eff8ff;
   --tml-error: #b42318;
+  --tml-page: var(--tml-tint);
+  --tml-tag-kicker: var(--tml-primary);
+  --tml-tag-title: var(--tml-heading);
+  --tml-foot: var(--tml-body);
   display: flex;
   flex-direction: column;
   min-height: 100svh;
-  background: var(--tml-tint);
+  background: var(--tml-page);
   color: var(--tml-body);
+  transition: background-color 2s ease-in-out;
 }
 .tml-login-stage {
   position: relative;
   flex: 1;
 }
 .tml-login-art {
+  position: relative;
+  overflow: hidden;
   height: 26svh;
   min-height: 160px;
-  background: url("/login-bg.jpg") 32% center / cover no-repeat;
+  opacity: 0;
+  transition: opacity 0.8s ease-out;
+}
+.tml-login-art[data-ready="true"] {
+  opacity: 1;
+}
+.tml-login-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 32% center;
+  transition: opacity 2s ease-in-out;
+}
+.tml-login-art[data-settled="false"] img {
+  transition: none;
 }
 @media (min-width: 768px) {
+  .tml-login {
+    --tml-foot: var(--tml-heading);
+  }
   .tml-login-art {
     position: absolute;
     inset: 0;
     height: auto;
     min-height: 0;
+  }
+}
+.tml-login[data-phase="sunset"] {
+  --tml-page: #fff3e6;
+}
+.tml-login[data-phase="night"] {
+  --tml-page: #0a1a3d;
+  --tml-tag-kicker: #8fd3ff;
+  --tml-tag-title: #ffffff;
+  --tml-foot: #d6e2f7;
+}
+.tml-login-fade {
+  transition: color 2s ease-in-out;
+}
+.tml-login[data-settled="false"],
+.tml-login[data-settled="false"] .tml-login-fade {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tml-login,
+  .tml-login-fade,
+  .tml-login-art img {
+    transition-duration: 0.3s;
   }
 }
