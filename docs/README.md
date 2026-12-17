@@ -356,6 +356,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-269-VERTICAL-PASS-FIT-SCREEN`                                 | Thẻ đứng vừa trọn màn hình                                                                             | 2026-12-16     | **PASS** | [task-ge-269-vertical-pass-fit-screen.md](tasks/task-ge-269-vertical-pass-fit-screen.md)                                                                 |
 | `TASK-GE-270-LOGIN-TML-THEME`                                          | Giao diện đăng nhập theo theme TML mới                                                                 | 2026-12-17     | **PASS** | [task-ge-270-login-tml-theme.md](tasks/task-ge-270-login-tml-theme.md)                                                                                   |
 | `TASK-GE-271-LOGIN-HEADER-DROP-TITLE`                                  | Bỏ chữ giữa thanh trên trang đăng nhập                                                                 | 2026-12-17     | **PASS** | [task-ge-271-login-header-drop-title.md](tasks/task-ge-271-login-header-drop-title.md)                                                                   |
+| `TASK-GE-272-LOGIN-MOBILE-ART-SHORTER`                                 | Ảnh đăng nhập trên điện thoại thấp hơn                                                                 | 2026-12-17     | **PASS** | [task-ge-272-login-mobile-art-shorter.md](tasks/task-ge-272-login-mobile-art-shorter.md)                                                                 |
 
 ---
 

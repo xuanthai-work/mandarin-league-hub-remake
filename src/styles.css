@@ -1599,8 +1599,8 @@
   flex: 1;
 }
 .tml-login-art {
-  height: 38svh;
-  min-height: 220px;
+  height: 26svh;
+  min-height: 160px;
   background: url("/login-bg.jpg") 32% center / cover no-repeat;
 }
 @media (min-width: 768px) {
