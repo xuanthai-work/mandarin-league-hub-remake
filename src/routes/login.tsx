@@ -11,7 +11,12 @@ import { routeAfterLogin } from "@/lib/portal";
 import { DAY_PHASES } from "@/lib/time-of-day";
 import { useDayPhase } from "@/lib/use-day-phase";
 
-const LOGIN_ART = ["/login-bg.jpg", "/login-bg-sunset.jpg", "/login-bg-night.jpg"] as const;
+const LOGIN_ART = [
+  "/login-bg-dawn.jpg",
+  "/login-bg.jpg",
+  "/login-bg-sunset.jpg",
+  "/login-bg-night.jpg",
+] as const;
 
 export const Route = createFileRoute("/login")({
   staticData: { sitemap: false },

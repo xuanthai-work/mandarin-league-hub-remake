@@ -3,7 +3,9 @@ import { dayPhaseAt, msUntilNextPhase, type DayPhase } from "@/lib/time-of-day";
 
 function parseThemeParam(search: string): DayPhase | null {
   const value = new URLSearchParams(search).get("theme");
-  if (value === "day" || value === "sunset" || value === "night") return value;
+  if (value === "dawn" || value === "day" || value === "sunset" || value === "night") {
+    return value;
+  }
   return null;
 }
 

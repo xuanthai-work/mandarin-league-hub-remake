@@ -1637,6 +1637,9 @@
     min-height: 0;
   }
 }
+.tml-login[data-phase="dawn"] {
+  --tml-page: #f1efff;
+}
 .tml-login[data-phase="sunset"] {
   --tml-page: #fff3e6;
 }
