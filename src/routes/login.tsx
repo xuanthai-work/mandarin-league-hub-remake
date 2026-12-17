@@ -96,9 +96,6 @@ function LoginPage() {
             Liên Đoàn Hán Ngữ
           </span>
         </div>
-        <span className="hidden text-sm font-bold text-[var(--tml-heading)] md:block">
-          Cổng thông tin nội bộ
-        </span>
         <HomeLink className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--tml-primary)] transition-colors hover:text-[var(--tml-hover)]">
           Về website TML
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
