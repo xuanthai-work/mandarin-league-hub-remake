@@ -1536,6 +1536,12 @@
   -webkit-backdrop-filter: none !important;
 }
 
+.tml-pass.is-exporting .badge-sheen,
+.tml-pass.is-exporting .badge-aura {
+  display: none !important;
+  opacity: 0 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tml-pass[data-tone="wine"]::before,
   .tml-pass[data-tone="black"]::before {

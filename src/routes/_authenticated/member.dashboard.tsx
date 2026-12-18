@@ -385,7 +385,7 @@ function MemberDashboard() {
       onClick={() => setTierOpen(true)}
       title="Xem cấp bậc, điểm & quyền lợi"
       aria-label={`Xem cấp bậc ${tier.label}, điểm và quyền lợi`}
-      className={`group/tier inline-flex items-center gap-1 ${layout === "v" ? "" : "md:gap-1.5"}`}
+      className={`group/tier inline-flex items-center gap-1 whitespace-nowrap text-left ${layout === "v" ? "" : "md:gap-1.5"}`}
     >
       <span
         key={tier.key}
@@ -394,7 +394,7 @@ function MemberDashboard() {
         <TierBadge tierKey={tone === "black" ? "leader" : tier.key} size={22} />
       </span>
       <span
-        className={`inline-block rounded-full border px-1.5 py-0 text-[8px] font-semibold ${layout === "v" ? "" : "md:px-1.5 md:py-0.5 md:text-[13px]"} ${tier.className}`}
+        className={`inline-flex items-center justify-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[8px] font-semibold leading-none ${layout === "v" ? "" : "md:px-2.5 md:py-1 md:text-[13px]"} ${tier.className}`}
       >
         {tier.label}
       </span>
@@ -504,11 +504,23 @@ function MemberDashboard() {
       await nextFrame();
       const ratio = layout === "v" ? 3 : Math.min(2.5, Math.max(2, window.devicePixelRatio || 2));
       let url = "";
+      // html-to-image clones <svg> via cloneNode(true) without copying external CSS onto SVG children,
+      // so hide animated sheen/aura nodes inline for the snapshot and restore them immediately after.
+      const hiddenBadgeNodes = Array.from(
+        el.querySelectorAll<SVGElement>(".badge-sheen, .badge-aura"),
+      ).map((node) => {
+        const prev = node.style.display;
+        node.style.display = "none";
+        return { node, prev };
+      });
       try {
         // First pass only warms up Safari (images/fonts); its output is discarded.
         await toPng(el, { pixelRatio: ratio });
         url = await toPng(el, { pixelRatio: ratio });
       } finally {
+        hiddenBadgeNodes.forEach(({ node, prev }) => {
+          node.style.display = prev;
+        });
         originals.forEach((src, img) => {
           img.src = src;
         });
