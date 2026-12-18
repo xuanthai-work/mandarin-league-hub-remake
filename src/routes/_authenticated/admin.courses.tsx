@@ -176,6 +176,7 @@ function CoursesAdmin() {
     setProgress(null);
     setPicked(new Set());
     qc.invalidateQueries({ queryKey: ["admin-enrollments"] });
+    qc.invalidateQueries({ queryKey: ["nav-badge"] });
     if (done)
       toast.success(
         `Đã duyệt ${done} đơn` +
@@ -540,6 +541,7 @@ function CoursesAdmin() {
             onDone={() => {
               setSel(null);
               qc.invalidateQueries({ queryKey: ["admin-enrollments"] });
+              qc.invalidateQueries({ queryKey: ["nav-badge"] });
             }}
           />
         )}

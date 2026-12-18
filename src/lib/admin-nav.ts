@@ -89,4 +89,12 @@ export function navGroupsFor(allowed: string[] | "all"): AdminNavGroup[] {
   })).filter((g) => g.sections.length > 0);
 }
 
+/** True when any section in the group carries waiting work (collapsed groups show a dot). */
+export function groupHasBadge(
+  group: AdminNavGroup,
+  badges: Partial<Record<string, number>>,
+): boolean {
+  return group.sections.some((s) => (badges[s.slug] ?? 0) > 0);
+}
+
 export const OVERVIEW_ICON = LayoutDashboard;

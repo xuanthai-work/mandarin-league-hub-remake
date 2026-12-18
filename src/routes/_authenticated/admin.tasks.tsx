@@ -142,6 +142,7 @@ function TasksPage() {
     // Approving changes the streak and the ledger, so the badge, leaderboard and ledger follow.
     qc.invalidateQueries({ queryKey: ["my-task-streak"] });
     qc.invalidateQueries({ queryKey: ["my-pending-tasks"] });
+    qc.invalidateQueries({ queryKey: ["nav-badge"] });
     qc.invalidateQueries({ queryKey: ["my-account"] });
     qc.invalidateQueries({ queryKey: ["points-leaderboard"] });
     qc.invalidateQueries({ queryKey: ["points-history"] });

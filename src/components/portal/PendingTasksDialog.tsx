@@ -13,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { supabase } from "@/integrations/supabase/client";
 import {
   hasUnseenPendingTasks,
   markPendingTasksSeen,
@@ -22,6 +21,7 @@ import {
   type PendingMyTask,
 } from "@/lib/pending-tasks-reminder";
 import { deptName } from "@/lib/recruitment";
+import { myPendingTasksQuery } from "@/lib/pending-tasks-query";
 import { cn } from "@/lib/utils";
 
 const MAX_SHOWN = 5;
@@ -183,22 +183,9 @@ export function PendingTasksReminder({
   const [open, setOpen] = useState(false);
 
   const pending = useQuery({
-    queryKey: ["my-pending-tasks", memberId],
+    ...myPendingTasksQuery(memberId ?? ""),
     enabled: !!memberId,
     refetchOnWindowFocus: true,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tasks")
-        .select(
-          "id, title, status, priority, due_on, points, department, assigned_by_name, review_note, created_at",
-        )
-        .eq("assignee_id", memberId!)
-        .in("status", ["assigned", "revision"])
-        .order("due_on", { ascending: true, nullsFirst: false })
-        .order("created_at", { ascending: false });
-      if (error) return [] as PendingMyTask[];
-      return (data ?? []) as PendingMyTask[];
-    },
   });
 
   const tasks = useMemo(() => pending.data ?? [], [pending.data]);

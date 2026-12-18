@@ -19,6 +19,7 @@ import {
   ADMIN_SECTIONS,
   OVERVIEW_ICON,
   accessLabel,
+  groupHasBadge,
   navGroupsFor,
   type AdminNavGroup,
 } from "@/lib/admin-nav";
@@ -33,6 +34,7 @@ import { AdminHeaderProvider } from "@/components/admin/AdminHeaderProvider";
 import { MemberAvatar } from "@/components/admin/kit/MemberAvatar";
 import { useAdminHeader } from "@/components/admin/admin-header-context";
 import { PendingTasksReminder } from "@/components/portal/PendingTasksDialog";
+import { useAdminNavBadges, type AdminNavBadges } from "@/components/admin/useAdminNavBadges";
 import { Button } from "@/components/ui/button";
 import { clearPendingTasksSeen } from "@/lib/pending-tasks-reminder";
 
@@ -210,6 +212,7 @@ function SidebarPanel({
   avatarPath,
   roleLabel,
   groups,
+  badges,
   currentSlug,
   collapsed,
   onToggleGroup,
@@ -222,6 +225,7 @@ function SidebarPanel({
   avatarPath?: string | null | undefined;
   roleLabel: string;
   groups: AdminNavGroup[];
+  badges: AdminNavBadges;
   currentSlug: string;
   collapsed: Record<string, boolean>;
   onToggleGroup: (title: string) => void;
@@ -281,6 +285,7 @@ function SidebarPanel({
             const active = !!currentSlug && g.sections.some((s) => s.slug === currentSlug);
             const isCollapsed = !active && !!collapsed[key];
             const panelId = `nav-group-${g.sections[0]?.slug ?? key}`;
+            const groupBadge = groupHasBadge(g, badges);
             return (
               <div key={key}>
                 {g.title && (
@@ -293,10 +298,21 @@ function SidebarPanel({
                     className="h-auto w-full justify-between gap-2 rounded-lg px-3 pt-5 pb-1.5 text-left text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 hover:bg-transparent hover:text-foreground [&_svg]:size-3.5"
                   >
                     <span>{g.title}</span>
-                    <ChevronDown
-                      aria-hidden="true"
-                      className={`shrink-0 transition-transform duration-200 ${isCollapsed ? "-rotate-90 text-muted-foreground/60" : "rotate-0 text-muted-foreground"}`}
-                    />
+                    <span className="flex items-center gap-1.5">
+                      {isCollapsed && groupBadge && (
+                        <>
+                          <span className="sr-only">Có việc chờ xử lý</span>
+                          <span
+                            aria-hidden
+                            className="h-1.5 w-1.5 rounded-full bg-destructive ring-2 ring-destructive/15"
+                          />
+                        </>
+                      )}
+                      <ChevronDown
+                        aria-hidden="true"
+                        className={`shrink-0 transition-transform duration-200 ${isCollapsed ? "-rotate-90 text-muted-foreground/60" : "rotate-0 text-muted-foreground"}`}
+                      />
+                    </span>
                   </Button>
                 )}
                 <div
@@ -306,19 +322,31 @@ function SidebarPanel({
                   <div className="overflow-hidden">
                     {/* p-1 keeps the rounded-xl border and shadow clear of the clipping edge. */}
                     <div className="space-y-0.5 p-1" inert={isCollapsed || undefined}>
-                      {g.sections.map((s) => (
-                        <Link
-                          key={s.slug}
-                          to="/admin/$section"
-                          params={{ section: s.slug }}
-                          className={NAV_ITEM}
-                          activeProps={{ className: NAV_ACTIVE, "aria-current": "page" }}
-                          onClick={onNavigate}
-                        >
-                          <s.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                          <span className="truncate">{s.label}</span>
-                        </Link>
-                      ))}
+                      {g.sections.map((s) => {
+                        const waiting = badges[s.slug as keyof AdminNavBadges] ?? 0;
+                        return (
+                          <Link
+                            key={s.slug}
+                            to="/admin/$section"
+                            params={{ section: s.slug }}
+                            className={NAV_ITEM}
+                            activeProps={{ className: NAV_ACTIVE, "aria-current": "page" }}
+                            onClick={onNavigate}
+                          >
+                            <s.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                            <span className="truncate">{s.label}</span>
+                            {waiting > 0 && (
+                              <span className="ml-auto flex shrink-0 items-center">
+                                <span className="sr-only">{`${waiting} việc chờ xử lý`}</span>
+                                <span
+                                  aria-hidden
+                                  className="h-2 w-2 rounded-full bg-destructive ring-2 ring-destructive/15"
+                                />
+                              </span>
+                            )}
+                          </Link>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -403,6 +431,11 @@ function AdminLayout() {
 
   const allowed = access.data?.allowed ?? [];
   const hasAny = allowed === "all" || allowed.length > 0;
+  const navBadges = useAdminNavBadges({
+    allowed: access.data?.allowed,
+    perms: access.data?.perms,
+    memberId: access.data?.memberId ?? null,
+  });
 
   useEffect(() => {
     const d = access.data;
@@ -473,6 +506,7 @@ function AdminLayout() {
                   avatarPath={avatarPath}
                   roleLabel={roleLabel}
                   groups={groups}
+                  badges={navBadges}
                   currentSlug={current}
                   collapsed={collapsedGroups}
                   onToggleGroup={toggleGroup}
@@ -509,6 +543,7 @@ function AdminLayout() {
                         avatarPath={avatarPath}
                         roleLabel={roleLabel}
                         groups={groups}
+                        badges={navBadges}
                         currentSlug={current}
                         collapsed={collapsedGroups}
                         onToggleGroup={toggleGroup}

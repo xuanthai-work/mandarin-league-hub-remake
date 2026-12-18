@@ -209,7 +209,10 @@ export function CandidateDossierDrawer({
           <TabsContent value="ai" forceMount className="mt-0 data-[state=inactive]:hidden">
             <AiTab
               app={record}
-              onUpdated={() => qc.invalidateQueries({ queryKey: ["admin-candidates"] })}
+              onUpdated={() => {
+                qc.invalidateQueries({ queryKey: ["admin-candidates"] });
+                qc.invalidateQueries({ queryKey: ["nav-badge"] });
+              }}
             />
           </TabsContent>
           <TabsContent value="decision" forceMount className="mt-0 data-[state=inactive]:hidden">
@@ -219,6 +222,7 @@ export function CandidateDossierDrawer({
               onSaved={() => {
                 qc.invalidateQueries({ queryKey: ["admin-candidates"] });
                 qc.invalidateQueries({ queryKey: ["candidate-history", app.id] });
+                qc.invalidateQueries({ queryKey: ["nav-badge"] });
               }}
             />
           </TabsContent>

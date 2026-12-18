@@ -113,7 +113,10 @@ function FeedbackPage() {
     setLimit(PAGE_SIZE);
   };
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ["admin-feedbacks"] });
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["admin-feedbacks"] });
+    void qc.invalidateQueries({ queryKey: ["nav-badge"] });
+  };
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 pt-3 pb-6 sm:px-6 sm:pt-4 sm:pb-8">
