@@ -18,8 +18,8 @@ export interface AdminNavBadgesInput {
  * Counts work still waiting on the signed-in member for the four notification sections,
  * mirroring the dashboard's pending definitions and the database RLS:
  * - tasks: my `assigned`/`revision` tasks plus `submitted` tasks I may review
- * - candidates: `submitted` applications visible to me
- * - courses: `pending` enrollments visible to me
+ * - candidates: `submitted` applications (`candidates.edit` only)
+ * - courses: `pending` enrollments (`courses.edit` only)
  * - feedback: `pending` feedback (reviewers only)
  * The sidebar shows a plain red dot while a count is above zero; it clears once the work is processed.
  */
@@ -54,7 +54,8 @@ export function useAdminNavBadges({
         .from("tasks")
         .select("id", { count: "exact", head: true })
         .eq("status", "submitted");
-      const query = creatorId ? base.eq("created_by", creatorId) : base;
+      let query = creatorId ? base.eq("created_by", creatorId) : base;
+      if (creatorId && memberId) query = query.neq("assignee_id", memberId);
       const { count, error } = await query;
       return error ? 0 : (count ?? 0);
     },
@@ -62,7 +63,7 @@ export function useAdminNavBadges({
 
   const candidates = useQuery({
     queryKey: ["nav-badge", "candidates", memberId],
-    enabled: show("candidates"),
+    enabled: !!perms && show("candidates") && can(perms, "candidates.edit"),
     refetchOnWindowFocus: true,
     queryFn: async () => {
       const { count, error } = await supabase
@@ -75,7 +76,7 @@ export function useAdminNavBadges({
 
   const courses = useQuery({
     queryKey: ["nav-badge", "courses", memberId],
-    enabled: show("courses"),
+    enabled: !!perms && show("courses") && can(perms, "courses.edit"),
     refetchOnWindowFocus: true,
     queryFn: async () => {
       const { count, error } = await supabase
