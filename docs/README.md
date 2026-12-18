@@ -363,6 +363,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-276-LOGIN-DAWN-SCENE`                                         | Thêm cảnh bình minh cho nền đăng nhập                                                                  | 2026-12-17     | **PASS** | [task-ge-276-login-dawn-scene.md](tasks/task-ge-276-login-dawn-scene.md)                                                                                 |
 | `TASK-GE-277-LOGIN-TWO-LAYER-CROSSFADE`                                | Cross-fade nền đăng nhập chỉ giữa hai ảnh                                                              | 2026-12-17     | **PASS** | [task-ge-277-login-two-layer-crossfade.md](tasks/task-ge-277-login-two-layer-crossfade.md)                                                               |
 | `TASK-GE-278-LOGIN-GLASS-HEADER`                                       | Header đăng nhập kính mờ, ảnh nền phủ lên dưới header                                                  | 2026-12-17     | **PASS** | [task-ge-278-login-glass-header.md](tasks/task-ge-278-login-glass-header.md)                                                                             |
+| `TASK-GE-279-EXTERNAL-COMMITS-INTAKE`                                  | Nghiệm thu 3 commit ngoài quy trình: nhãn thẻ, mốc điểm, chấm đỏ sidebar                               | 2026-12-18     | **PASS** | [task-ge-279-external-commits-intake.md](tasks/task-ge-279-external-commits-intake.md)                                                                   |
 
 ---
 
