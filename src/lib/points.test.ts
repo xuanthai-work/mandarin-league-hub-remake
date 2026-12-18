@@ -5,29 +5,30 @@ it("includes the streak bonus ledger label", () => {
   expect(POINT_KIND["streak"]).toBe("Thưởng chuỗi");
 });
 
-it("tier thresholds 0/51/101/151/201/351/401", () => {
+it("tier thresholds 0/100/200/350/500/700/1000", () => {
   const cases: [number, string][] = [
     [0, "Tập sự"],
-    [50, "Tập sự"],
-    [51, "Chính thức"],
+    [99, "Tập sự"],
     [100, "Chính thức"],
-    [101, "Tích cực"],
-    [150, "Tích cực"],
-    [151, "Nòng cốt"],
-    [200, "Nòng cốt"],
-    [201, "Xuất sắc"],
-    [350, "Xuất sắc"],
-    [351, "Ưu tú"],
-    [400, "Ưu tú"],
-    [401, "Danh dự"],
-    [450, "Danh dự"],
+    [199, "Chính thức"],
+    [200, "Tích cực"],
+    [349, "Tích cực"],
+    [350, "Nòng cốt"],
+    [499, "Nòng cốt"],
+    [500, "Xuất sắc"],
+    [699, "Xuất sắc"],
+    [700, "Ưu tú"],
+    [999, "Ưu tú"],
+    [1000, "Danh dự"],
+    [5000, "Danh dự"],
   ];
   for (const [p, l] of cases) expect(tierOf(p).label).toBe(l);
 });
 
 it("tiers follow the real stored points, founders included", () => {
   expect(tierOf(0).key).toBe("bronze");
-  expect(tierOf(400).key).toBe("platinum");
+  expect(tierOf(400).key).toBe("gold");
+  expect(tierOf(1000).key).toBe("honor");
 });
 
 describe("getMemberCardTone", () => {

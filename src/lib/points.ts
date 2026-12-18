@@ -1,17 +1,17 @@
 export type Tier = { key: string; label: string; min: number; className: string; tone: string };
 
 /**
- * 7 contribution tiers (highest first) on the 0–450 scale.
- * Lowering the thresholds only promotes members, so nobody is demoted. The
- * exclusive "leader" tier is not part of this scale: only members an admin flags as leaders (`members.is_leader`) hold it.
+ * 7 contribution tiers (highest first) on the open-ended 0 → 1.000+ scale:
+ * 0–99, 100–199, 200–349, 350–499, 500–699, 700–999, 1.000+.
+ * The exclusive "leader" tier is not part of this scale: only members an admin flags as leaders (`members.is_leader`) hold it.
  */
 export const TIERS: Tier[] = [
-  { key: "honor", label: "Danh dự", min: 401, className: "tier-wine", tone: "wine" },
-  { key: "platinum", label: "Ưu tú", min: 351, className: "tier-carnelian", tone: "carnelian" },
-  { key: "excellent", label: "Xuất sắc", min: 201, className: "tier-pink", tone: "pink" },
-  { key: "gold", label: "Nòng cốt", min: 151, className: "tier-purple", tone: "purple" },
-  { key: "silver", label: "Tích cực", min: 101, className: "tier-blue", tone: "blue" },
-  { key: "official", label: "Chính thức", min: 51, className: "tier-green", tone: "green" },
+  { key: "honor", label: "Danh dự", min: 1000, className: "tier-wine", tone: "wine" },
+  { key: "platinum", label: "Ưu tú", min: 700, className: "tier-carnelian", tone: "carnelian" },
+  { key: "excellent", label: "Xuất sắc", min: 500, className: "tier-pink", tone: "pink" },
+  { key: "gold", label: "Nòng cốt", min: 350, className: "tier-purple", tone: "purple" },
+  { key: "silver", label: "Tích cực", min: 200, className: "tier-blue", tone: "blue" },
+  { key: "official", label: "Chính thức", min: 100, className: "tier-green", tone: "green" },
   { key: "bronze", label: "Tập sự", min: 0, className: "tier-bronze", tone: "bronze" },
 ];
 

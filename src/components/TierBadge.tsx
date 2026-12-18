@@ -467,11 +467,9 @@ export function TierProgress({ points, isLeader = false }: { points: number; isL
                   const rangeLabel =
                     t.key === "leader"
                       ? "Đặc quyền tối cao"
-                      : t.key === "honor"
-                        ? "401–450 điểm"
-                        : asc[i + 1]
-                          ? `${t.min}–${asc[i + 1]!.min - 1} điểm`
-                          : `${t.min}+ điểm`;
+                      : asc[i + 1] && asc[i + 1]!.key !== "leader"
+                        ? `${t.min}–${asc[i + 1]!.min - 1} điểm`
+                        : `${t.min}+ điểm`;
                   return (
                     <div
                       key={t.key}
