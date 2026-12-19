@@ -117,6 +117,7 @@ describe("WishDecision", () => {
     );
 
     expect(await screen.findByText(/NV1:/)).toBeInTheDocument();
+    expect(screen.getByText(/Chức vụ: Thành viên/)).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.queryByText(/Ghi chú nội bộ chung/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lưu thay đổi" })).toBeDisabled();
@@ -158,6 +159,9 @@ describe("WishDecision", () => {
     const tabs = await screen.findAllByRole("tab");
     expect(tabs).toHaveLength(2);
     expect(screen.getByRole("tablist")).toBeInTheDocument();
+    expect(tabs[0]).toHaveTextContent("Được chấp thuận · Thành viên");
+    expect(tabs[1]).toHaveTextContent("Đang xem xét · Thành viên");
+    expect(screen.queryByText(/Chức vụ:/)).not.toBeInTheDocument();
 
     const reasonInputs = screen.getAllByLabelText("Lý do (chỉ nội bộ)");
     fireEvent.change(reasonInputs[0]!, { target: { value: "Đạt yêu cầu" } });

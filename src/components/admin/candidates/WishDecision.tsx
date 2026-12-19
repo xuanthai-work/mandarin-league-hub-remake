@@ -202,24 +202,27 @@ export function WishDecision({
         />
       ) : (
         <Tabs defaultValue={String(wishes[0]!.rank)}>
-          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
+          <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1.5 p-1.5 [&>[data-slot=sliding-pill]]:bg-card [&>[data-slot=sliding-pill]]:shadow-sm [&>[data-slot=sliding-pill]]:ring-2 [&>[data-slot=sliding-pill]]:ring-primary">
             {wishes.map((w) => (
               <TabsTrigger
                 key={w.rank}
                 value={String(w.rank)}
-                className="h-auto min-w-0 flex-1 basis-[calc(50%-0.25rem)] flex-col items-start gap-0.5 whitespace-normal px-2.5 py-1.5 text-left text-xs"
+                className="group/wish-tab h-auto min-w-0 flex-1 basis-[calc(50%-0.25rem)] flex-col items-start gap-0.5 whitespace-normal px-2.5 py-2 text-left text-xs text-muted-foreground group-data-[pill=off]/tabs:data-[state=active]:bg-card group-data-[pill=off]/tabs:data-[state=active]:ring-2 group-data-[pill=off]/tabs:data-[state=active]:ring-primary"
               >
-                <span className="font-medium text-foreground">
+                <span className="font-medium group-data-[state=active]/wish-tab:font-semibold group-data-[state=active]/wish-tab:text-primary-deep">
                   NV{w.rank} · {deptName(w.department)}
                 </span>
-                <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                <span className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
                   <span
                     className={cn(
-                      "h-2 w-2 shrink-0 rounded-full",
+                      "mt-1 h-2 w-2 shrink-0 rounded-full",
                       STATUS_DOT[w.status] ?? "bg-muted-foreground/50",
                     )}
                   />
-                  <span>{statusLabel(w.status)}</span>
+                  <span className="min-w-0">
+                    {statusLabel(w.status)}{" "}
+                    <span className="whitespace-nowrap">· {w.position}</span>
+                  </span>
                 </span>
               </TabsTrigger>
             ))}
@@ -236,6 +239,7 @@ export function WishDecision({
                 draft={draftOf(w)}
                 lockedReason={lockedReason}
                 busy={busy}
+                showHeader={false}
                 onChange={(patch) => setDraft(w.rank, w.status, patch)}
               />
             </TabsContent>
@@ -304,24 +308,28 @@ function WishPanel({
   draft,
   lockedReason,
   busy,
+  showHeader = true,
   onChange,
 }: {
   wish: CandidateWish;
   draft: WishDraft;
   lockedReason: string | null;
   busy: boolean;
+  showHeader?: boolean;
   onChange: (patch: Partial<WishDraft>) => void;
 }) {
   const locked = !!lockedReason;
 
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-2 text-xs">
-        <span className="font-medium text-foreground">
-          NV{wish.rank}: {deptName(wish.department)}
-        </span>
-        <span className="text-muted-foreground">Chức vụ: {wish.position}</span>
-      </div>
+      {showHeader && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-2.5 py-2 text-xs">
+          <span className="font-medium text-foreground">
+            NV{wish.rank}: {deptName(wish.department)}
+          </span>
+          <span className="text-muted-foreground">Chức vụ: {wish.position}</span>
+        </div>
+      )}
 
       {lockedReason && (
         <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">

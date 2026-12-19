@@ -375,6 +375,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-288-CANDIDATE-TABLE-FIT-1280`                                 | Bảng ứng viên không còn cuộn ngang ở 1280px                                                            | 2026-12-19     | **PASS** | [task-ge-288-candidate-table-fit-1280.md](tasks/task-ge-288-candidate-table-fit-1280.md)                                                                 |
 | `TASK-GE-289-APPLICANT-SELF-WITHDRAW`                                  | Ứng viên tự rút đơn ở trang tra cứu, bỏ nút rút đơn bên quản trị                                       | 2026-12-19     | **PASS** | [task-ge-289-applicant-self-withdraw.md](tasks/task-ge-289-applicant-self-withdraw.md)                                                                   |
 | `TASK-GE-290-SINGLE-DECISION-CARD`                                     | Gộp xét duyệt và lời nhắn thành một khung, một nút lưu                                                 | 2026-12-19     | **PASS** | [task-ge-290-single-decision-card.md](tasks/task-ge-290-single-decision-card.md)                                                                         |
+| `TASK-GE-291-WISH-TABS-CLEARER`                                        | Tab nguyện vọng nổi bật tab đang chọn, bỏ dòng lặp tên ban                                             | 2026-12-19     | **PASS** | [task-ge-291-wish-tabs-clearer.md](tasks/task-ge-291-wish-tabs-clearer.md)                                                                               |
 
 ---
 
