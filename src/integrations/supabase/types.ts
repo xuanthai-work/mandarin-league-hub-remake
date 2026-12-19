@@ -2641,6 +2641,10 @@ export type Database = {
         Args: { _app: string; _note: string; _rank: number; _status: string };
         Returns: undefined;
       };
+      withdraw_application: {
+        Args: { _code: string; _email: string; _phone: string };
+        Returns: string;
+      };
       suggest_certificate_code: { Args: never; Returns: string };
       suggest_hsk_code: { Args: never; Returns: string };
       suggest_hsk_code_v2: { Args: { _prefix?: string }; Returns: string };

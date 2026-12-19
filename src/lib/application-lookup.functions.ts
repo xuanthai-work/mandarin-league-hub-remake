@@ -13,10 +13,23 @@ export type LookupResult = {
   message: string;
 };
 
-// Best-effort per-IP throttle (per server instance): 8 lookups per 10 minutes.
+// Best-effort per-IP throttle (per server instance): 8 requests per 10 minutes.
 const hits = new Map<string, number[]>();
 const WINDOW = 10 * 60_000,
   LIMIT = 8;
+
+function checkRateLimit(limitMsg: string): string | null {
+  const ip =
+    getRequestHeader("cf-connecting-ip") ??
+    getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown";
+  const now = Date.now();
+  const list = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW);
+  if (list.length >= LIMIT) return limitMsg;
+  list.push(now);
+  hits.set(ip, list);
+  return null;
+}
 
 /** Public, minimal-field lookup by application code or email. Never returns contact data, answers, files or notes. */
 export const lookupApplication = createServerFn({ method: "POST" })
@@ -29,16 +42,8 @@ export const lookupApplication = createServerFn({ method: "POST" })
     }): Promise<{ ok: true; results: LookupResult[] } | { ok: false; error: string }> => {
       const { verifyRecaptcha, CAPTCHA_ERROR } = await import("./recaptcha.server");
       if (!(await verifyRecaptcha(data.captcha))) return { ok: false, error: CAPTCHA_ERROR };
-      const ip =
-        getRequestHeader("cf-connecting-ip") ??
-        getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
-        "unknown";
-      const now = Date.now();
-      const list = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW);
-      if (list.length >= LIMIT)
-        return { ok: false, error: "Bạn tra cứu quá nhiều lần. Vui lòng thử lại sau 10 phút." };
-      list.push(now);
-      hits.set(ip, list);
+      const rateErr = checkRateLimit("Bạn tra cứu quá nhiều lần. Vui lòng thử lại sau 10 phút.");
+      if (rateErr) return { ok: false, error: rateErr };
       await new Promise((r) => setTimeout(r, 400));
 
       const q = data.query.trim();
@@ -74,3 +79,44 @@ export const lookupApplication = createServerFn({ method: "POST" })
       };
     },
   );
+
+/** Applicant self-withdrawal: requires reCAPTCHA + matching code, email, and phone. */
+export const withdrawApplication = createServerFn({ method: "POST" })
+  .validator((d) =>
+    z
+      .object({
+        code: z
+          .string()
+          .trim()
+          .regex(/^TML-APP-\d{4}-\d{6}$/i),
+        email: z.string().trim().email().max(200),
+        phone: z.string().trim().min(8).max(30),
+        captcha: z.string().max(4000),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data }): Promise<{ ok: true } | { ok: false; error: string }> => {
+    const { verifyRecaptcha, CAPTCHA_ERROR } = await import("./recaptcha.server");
+    if (!(await verifyRecaptcha(data.captcha))) return { ok: false, error: CAPTCHA_ERROR };
+    const rateErr = checkRateLimit("Bạn thao tác quá nhiều lần. Vui lòng thử lại sau 10 phút.");
+    if (rateErr) return { ok: false, error: rateErr };
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: outcome, error } = await supabaseAdmin.rpc("withdraw_application", {
+      _code: data.code,
+      _email: data.email,
+      _phone: data.phone,
+    });
+    if (error) return { ok: false, error: "Không thể rút đơn lúc này. Vui lòng thử lại sau." };
+    if (outcome === "mismatch") {
+      return { ok: false, error: "Email hoặc số điện thoại không khớp với hồ sơ này." };
+    }
+    if (outcome === "not_allowed") {
+      return {
+        ok: false,
+        error: "Hồ sơ này không thể tự rút. Vui lòng liên hệ hr@themandarinleague.com.",
+      };
+    }
+    if (outcome === "ok") return { ok: true };
+    return { ok: false, error: "Không thể rút đơn lúc này. Vui lòng thử lại sau." };
+  });

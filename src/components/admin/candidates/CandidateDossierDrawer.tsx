@@ -509,12 +509,18 @@ export function DecisionTab({
     setBusy(null);
   };
 
-  const changeWholeStatus = async (nextStatus: "withdrawn" | "submitted") => {
-    setBusy(nextStatus);
+  const handleRestore = async () => {
+    const ok = await confirm({
+      title: "Khôi phục hồ sơ?",
+      description: "Mọi nguyện vọng sẽ được đặt lại về trạng thái “Đã gửi” để xét duyệt lại.",
+      confirmLabel: "Khôi phục",
+    });
+    if (!ok) return;
+    setBusy("submitted");
     setErr(null);
     const { error } = await supabase.rpc("set_application_status", {
       _app: app.id,
-      _status: nextStatus,
+      _status: "submitted",
       _note: "",
     });
     if (error) setErr(error.message);
@@ -523,26 +529,6 @@ export function DecisionTab({
       onSaved();
     }
     setBusy(null);
-  };
-
-  const handleWithdraw = async () => {
-    const ok = await confirm({
-      title: "Rút hồ sơ ứng viên?",
-      description:
-        "Hồ sơ và các nguyện vọng sẽ chuyển sang trạng thái Rút đơn và tạm khóa xét duyệt.",
-      confirmLabel: "Rút đơn",
-      destructive: true,
-    });
-    if (ok) await changeWholeStatus("withdrawn");
-  };
-
-  const handleRestore = async () => {
-    const ok = await confirm({
-      title: "Khôi phục hồ sơ?",
-      description: "Mọi nguyện vọng sẽ được đặt lại về trạng thái “Đã gửi” để xét duyệt lại.",
-      confirmLabel: "Khôi phục",
-    });
-    if (ok) await changeWholeStatus("submitted");
   };
 
   return (
@@ -601,18 +587,6 @@ export function DecisionTab({
             >
               Lưu lời nhắn & ghi chú
             </Button>
-            {!hasMember && app.status !== "withdrawn" && (
-              <Button
-                type="button"
-                variant="destructive-outline"
-                size="admin"
-                onClick={handleWithdraw}
-                loading={busy === "withdrawn"}
-                disabled={!!busy}
-              >
-                Rút đơn
-              </Button>
-            )}
             {!hasMember && app.status === "withdrawn" && (
               <Button
                 type="button"

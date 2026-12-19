@@ -373,6 +373,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-286-DOSSIER-SEGMENTED-TABS`                                   | Thanh tab phân đoạn gọn trong hồ sơ ứng viên, ẩn scrollbar                                             | 2026-12-19     | **PASS** | [task-ge-286-dossier-segmented-tabs.md](tasks/task-ge-286-dossier-segmented-tabs.md)                                                                     |
 | `TASK-GE-287-WISH-STATUS-COLUMN`                                       | Bỏ cột năng lực, trạng thái theo từng nguyện vọng ở bảng ứng viên                                      | 2026-12-19     | **PASS** | [task-ge-287-candidate-table-wish-status-column.md](tasks/task-ge-287-candidate-table-wish-status-column.md)                                             |
 | `TASK-GE-288-CANDIDATE-TABLE-FIT-1280`                                 | Bảng ứng viên không còn cuộn ngang ở 1280px                                                            | 2026-12-19     | **PASS** | [task-ge-288-candidate-table-fit-1280.md](tasks/task-ge-288-candidate-table-fit-1280.md)                                                                 |
+| `TASK-GE-289-APPLICANT-SELF-WITHDRAW`                                  | Ứng viên tự rút đơn ở trang tra cứu, bỏ nút rút đơn bên quản trị                                       | 2026-12-19     | **PASS** | [task-ge-289-applicant-self-withdraw.md](tasks/task-ge-289-applicant-self-withdraw.md)                                                                   |
 
 ---
 
