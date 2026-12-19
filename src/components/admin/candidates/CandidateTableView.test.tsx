@@ -40,13 +40,43 @@ describe("CandidateTableView", () => {
     expect(screen.getByText("Không tìm thấy hồ sơ phù hợp")).toBeInTheDocument();
   });
 
-  it("renders table with candidate details and status pill", () => {
+  it("renders table with candidate details and status without skills column", () => {
     render(<CandidateTableView apps={[mockApp]} onOpen={vi.fn()} onOpenCv={vi.fn()} />);
 
     expect(screen.getByText("Nguyễn Văn A")).toBeInTheDocument();
     expect(screen.getByText("APP-001")).toBeInTheDocument();
     expect(screen.getByText("NV1")).toBeInTheDocument();
-    expect(screen.getByText("HSK 4")).toBeInTheDocument();
+    expect(screen.getByText("Đã gửi")).toBeInTheDocument();
+    expect(screen.queryByText("Năng lực")).not.toBeInTheDocument();
+  });
+
+  it("renders per-wish statuses when application_wishes is provided", () => {
+    render(
+      <CandidateTableView
+        apps={[
+          {
+            ...mockApp,
+            status: "reviewing",
+            choices: [
+              { department: "academic", position: "Thành viên", position_id: "pos-1" },
+              { department: "comms", position: "Thành viên", position_id: "pos-2" },
+            ],
+            application_wishes: [
+              { rank: 1, status: "approved" },
+              { rank: 2, status: "submitted" },
+            ],
+          },
+        ]}
+        onOpen={vi.fn()}
+        onOpenCv={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("NV1")).toBeInTheDocument();
+    expect(screen.getByText("NV2")).toBeInTheDocument();
+    expect(screen.getByText("Được chấp thuận")).toBeInTheDocument();
+    expect(screen.getByText("Đã gửi")).toBeInTheDocument();
+    expect(screen.queryByText("Đang xem xét")).not.toBeInTheDocument();
   });
 
   it("calls onOpen when a table row is clicked or key pressed", () => {

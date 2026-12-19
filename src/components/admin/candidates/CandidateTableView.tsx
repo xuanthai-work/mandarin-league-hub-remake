@@ -3,12 +3,10 @@ import { ChevronRight, FileText, Search } from "lucide-react";
 
 import { AdminTable, AdminTableRow, type AdminColumn } from "@/components/admin/kit/AdminTable";
 import { EmptyState } from "@/components/admin/kit/EmptyState";
-import { StatusPill } from "@/components/admin/kit/StatusPill";
 import { Button } from "@/components/ui/button";
 import { deptName } from "@/lib/recruitment";
 import { cn } from "@/lib/utils";
 import {
-  APP_STATUS_TONE,
   STATUS_DOT,
   choicesOf,
   formatDateTime,
@@ -27,44 +25,58 @@ interface CandidateTableViewProps {
 const COLUMNS: AdminColumn[] = [
   { key: "candidate", label: "Ứng viên", className: "w-[230px]" },
   { key: "choices", label: "Nguyện vọng" },
-  { key: "skills", label: "Năng lực", className: "w-[200px]" },
   { key: "status", label: "Trạng thái", className: "w-[170px]" },
   { key: "date", label: "Ngày nộp", className: "w-[130px]" },
   { key: "actions", label: "Thao tác", srOnly: true, className: "w-20 text-right" },
 ];
 
+function StatusDotLabel({ status }: { status: string }) {
+  return (
+    <div className="flex items-center gap-1.5 whitespace-nowrap text-xs leading-snug text-muted-foreground">
+      <span
+        aria-hidden
+        className={cn(
+          "h-1.5 w-1.5 shrink-0 rounded-full",
+          STATUS_DOT[status] ?? "bg-muted-foreground/50",
+        )}
+      />
+      <span>{statusLabel(status)}</span>
+    </div>
+  );
+}
+
 function AspirationList({ app }: { app: CandidateListItem }) {
   const choices = choicesOf(app);
-  if (choices.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
+  if (choices.length === 0) {
+    return (
+      <div className="grid grid-cols-[minmax(0,1fr)_138px] items-start">
+        <span className="pr-4 text-xs text-muted-foreground">—</span>
+        <StatusDotLabel status={app.status} />
+      </div>
+    );
+  }
+  const hasWishes = !!app.application_wishes && app.application_wishes.length > 0;
   return (
     <div className="space-y-1.5">
       {choices.map((c, i) => {
-        const wStatus = wishStatus(app, i + 1);
+        const rowStatus = hasWishes ? wishStatus(app, i + 1) : i === 0 ? app.status : undefined;
         return (
-          <div key={`${c.position_id}-${i}`} className="flex min-w-0 items-start gap-1.5">
-            <span className="shrink-0 self-start rounded-md bg-secondary/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-              NV{i + 1}
-            </span>
-            <div className="min-w-0 flex-1">
+          <div
+            key={`${c.position_id}-${i}`}
+            className="grid grid-cols-[minmax(0,1fr)_138px] items-start"
+          >
+            <div className="flex min-w-0 items-start gap-1.5 pr-4">
+              <span className="shrink-0 self-start rounded-md bg-secondary/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                NV{i + 1}
+              </span>
               <div
-                className="text-xs leading-snug text-foreground"
+                className="min-w-0 flex-1 text-xs leading-snug text-foreground"
                 title={`${deptName(c.department)} · ${c.position}`}
               >
                 {deptName(c.department)} <span className="whitespace-nowrap">· {c.position}</span>
               </div>
-              {wStatus && (
-                <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "h-1.5 w-1.5 shrink-0 rounded-full",
-                      STATUS_DOT[wStatus] ?? "bg-muted-foreground/50",
-                    )}
-                  />
-                  <span>{statusLabel(wStatus)}</span>
-                </div>
-              )}
             </div>
+            {rowStatus ? <StatusDotLabel status={rowStatus} /> : <span />}
           </div>
         );
       })}
@@ -100,29 +112,8 @@ export function CandidateTableView({ apps, onOpen, onOpenCv }: CandidateTableVie
               </div>
             </div>
           </td>
-          <td className="px-4 py-3">
+          <td colSpan={2} className="px-4 py-3">
             <AspirationList app={app} />
-          </td>
-          <td className="px-4 py-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full bg-secondary/70 px-2 py-0.5 text-[11px] font-medium text-foreground">
-                {app.chinese_level || "Chưa rõ trình độ"}
-              </span>
-              {app.hsk_level ? (
-                <span className="rounded-full border border-gold/60 bg-gold-soft/40 px-2 py-0.5 text-[11px] font-semibold text-primary-deep">
-                  {app.hsk_level}
-                </span>
-              ) : (
-                <span className="rounded-full border border-dashed border-border px-2 py-0.5 text-[11px] text-muted-foreground">
-                  Chưa có HSK
-                </span>
-              )}
-            </div>
-          </td>
-          <td className="px-4 py-3">
-            <StatusPill tone={APP_STATUS_TONE[app.status] ?? "neutral"}>
-              {statusLabel(app.status)}
-            </StatusPill>
           </td>
           <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">
             {formatDateTime(app.created_at)}
