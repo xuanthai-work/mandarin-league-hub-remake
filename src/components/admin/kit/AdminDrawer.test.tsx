@@ -43,6 +43,22 @@ describe("AdminDrawer", () => {
     expect(container.querySelector(".border-t")).not.toBeInTheDocument();
   });
 
+  it("renders header border by default and omits it when headerDivider is false", () => {
+    const { rerender, container } = render(
+      <AdminDrawer title="Tiêu đề" onClose={() => {}}>
+        <p>Body</p>
+      </AdminDrawer>,
+    );
+    expect(container.querySelector(".border-b")).toBeInTheDocument();
+
+    rerender(
+      <AdminDrawer title="Tiêu đề" headerDivider={false} onClose={() => {}}>
+        <p>Body</p>
+      </AdminDrawer>,
+    );
+    expect(container.querySelector(".border-b")).not.toBeInTheDocument();
+  });
+
   it("calls onClose when clicking close button or clicking overlay", () => {
     const onClose = vi.fn();
     const { container } = render(

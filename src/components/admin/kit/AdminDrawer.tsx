@@ -29,6 +29,8 @@ type AdminDrawerProps = {
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void;
   /** Class khoảng cách của phần thân, mặc định "space-y-6". */
   bodyClassName?: string;
+  /** Hiện đường kẻ dưới header, mặc định true. */
+  headerDivider?: boolean;
   children: ReactNode;
 };
 
@@ -61,6 +63,7 @@ export function AdminDrawer({
   footer,
   onSubmit,
   bodyClassName = "space-y-6",
+  headerDivider = true,
   children,
 }: AdminDrawerProps) {
   const titleId = useId();
@@ -106,7 +109,9 @@ export function AdminDrawer({
         className={`relative z-10 flex h-full w-full ${WIDTH[width]} flex-col border-l border-border bg-card shadow-2xl outline-none`}
       >
         {/* header */}
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border/70 px-4 py-4 sm:px-6">
+        <div
+          className={`flex shrink-0 items-start justify-between gap-3 px-4 sm:px-6 ${headerDivider ? "border-b border-border/70 py-4" : "pt-4 pb-1"}`}
+        >
           <div className="flex min-w-0 items-center gap-3">
             {leading}
             <div className="min-w-0">

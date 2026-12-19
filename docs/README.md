@@ -370,6 +370,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-283-APPLICATION-WISH-LIST`                                    | Danh sách, bộ lọc và số đếm ứng viên theo từng nguyện vọng                                             | 2026-12-19     | **PASS** | [task-ge-283-application-wish-list.md](tasks/task-ge-283-application-wish-list.md)                                                                       |
 | `TASK-GE-284-WISH-LINE-AND-DOSSIER-TABS`                               | Trạng thái nguyện vọng xuống dòng, tab gạch chân trong hồ sơ                                           | 2026-12-19     | **PASS** | [task-ge-284-wish-line-and-dossier-tabs.md](tasks/task-ge-284-wish-line-and-dossier-tabs.md)                                                             |
 | `TASK-GE-285-DOSSIER-TABS-TOP-AND-DEPT-WRAP`                           | Tab hồ sơ sát header, bỏ khung focus, tên ban xuống dòng                                               | 2026-12-19     | **PASS** | [task-ge-285-dossier-tabs-top-and-dept-wrap.md](tasks/task-ge-285-dossier-tabs-top-and-dept-wrap.md)                                                     |
+| `TASK-GE-286-DOSSIER-SEGMENTED-TABS`                                   | Thanh tab phân đoạn gọn trong hồ sơ ứng viên, ẩn scrollbar                                             | 2026-12-19     | **PASS** | [task-ge-286-dossier-segmented-tabs.md](tasks/task-ge-286-dossier-segmented-tabs.md)                                                                     |
 
 ---
 

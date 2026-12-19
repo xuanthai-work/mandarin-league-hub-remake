@@ -64,7 +64,7 @@ import {
 } from "./shared";
 
 const DOSSIER_TAB_CLASS =
-  "rounded-none py-2.5 text-[13px] data-[state=active]:font-semibold data-[state=active]:text-primary group-data-[pill=off]/tabs:data-[state=active]:bg-transparent group-data-[pill=off]/tabs:data-[state=active]:shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:bg-muted";
+  "px-1 py-1 leading-5 text-[13px] data-[state=active]:font-semibold data-[state=active]:text-primary focus-visible:ring-0 focus-visible:ring-offset-0";
 
 interface CandidateDossierDrawerProps {
   /** Safe profile, always present. */
@@ -180,7 +180,8 @@ export function CandidateDossierDrawer({
         </span>
       }
       onClose={onClose}
-      bodyClassName={record === null ? "space-y-4" : ""}
+      headerDivider={record === null}
+      bodyClassName={`${record === null ? "space-y-4 " : ""}[scrollbar-width:none]! [&::-webkit-scrollbar]:hidden!`}
     >
       {record === null ? (
         <>
@@ -192,16 +193,24 @@ export function CandidateDossierDrawer({
         </>
       ) : (
         <Tabs value={tab} onValueChange={setTab}>
-          <div className="sticky -top-5 z-10 -mx-4 -mt-5 mb-4 border-b border-border bg-card px-4 sm:-mx-6 sm:px-6">
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-0 rounded-none bg-transparent p-0 sm:grid-cols-4 [&>[data-slot=sliding-pill]]:rounded-none [&>[data-slot=sliding-pill]]:border-b-2 [&>[data-slot=sliding-pill]]:border-primary [&>[data-slot=sliding-pill]]:bg-transparent [&>[data-slot=sliding-pill]]:shadow-none">
+          <div className="sticky -top-5 z-10 -mx-4 -mt-5 mb-3 bg-card/75 px-4 py-1 backdrop-blur-md sm:-mx-6 sm:px-6">
+            <TabsList className="grid h-auto w-full grid-cols-4 gap-1 bg-muted/70 p-0.5 [&>[data-slot=sliding-pill]]:shadow-sm [&>[data-slot=sliding-pill]]:ring-1 [&>[data-slot=sliding-pill]]:ring-border">
               <TabsTrigger value="profile" className={DOSSIER_TAB_CLASS}>
-                Hồ sơ & Trả lời
+                <span className="sm:hidden">Hồ sơ</span>
+                <span className="hidden sm:inline">Hồ sơ & Trả lời</span>
               </TabsTrigger>
               <TabsTrigger value="ai" className={DOSSIER_TAB_CLASS}>
                 Trợ lý AI
               </TabsTrigger>
               <TabsTrigger value="decision" className={DOSSIER_TAB_CLASS}>
-                {canConvert ? "Xử lý & Kết nạp" : "Xử lý"}
+                {canConvert ? (
+                  <>
+                    <span className="sm:hidden">Xử lý</span>
+                    <span className="hidden sm:inline">Xử lý & Kết nạp</span>
+                  </>
+                ) : (
+                  "Xử lý"
+                )}
               </TabsTrigger>
               <TabsTrigger value="history" className={DOSSIER_TAB_CLASS}>
                 Lịch sử
