@@ -19,9 +19,7 @@ import {
 
 import { AdminDrawer } from "@/components/admin/kit/AdminDrawer";
 import { AdminModal } from "@/components/admin/kit/AdminModal";
-import { AdminTextarea } from "@/components/admin/kit/AdminInput";
 import { EmptyState } from "@/components/admin/kit/EmptyState";
-import { FormField } from "@/components/admin/kit/FormField";
 import { StatusPill } from "@/components/admin/kit/StatusPill";
 import { useConfirm } from "@/components/admin/kit/useConfirm";
 import { Button } from "@/components/ui/button";
@@ -40,7 +38,6 @@ import { analyzeApplication } from "@/lib/recruitment.functions";
 import { useAdminAccess } from "@/routes/_authenticated/admin";
 import {
   RECRUIT_DEPTS,
-  STATUS_MESSAGE_TEMPLATES,
   admissionWish,
   defaultPosition,
   deptName,
@@ -470,11 +467,8 @@ export function DecisionTab({
 }) {
   const qc = useQueryClient();
   const { confirm, dialog } = useConfirm();
-  const [msg, setMsg] = useState(app.candidate_message ?? "");
-  const [note, setNote] = useState(app.admin_note ?? "");
-  const [busy, setBusy] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
 
   const memberQuery = useQuery({
     queryKey: ["app-member", app.id],
@@ -489,26 +483,6 @@ export function DecisionTab({
   });
   const hasMember = !!memberQuery.data;
 
-  const saveNotes = async () => {
-    setBusy("notes");
-    setErr(null);
-    setSaved(false);
-    const patch = {
-      ...(note !== app.admin_note ? { admin_note: note } : {}),
-      ...(msg !== app.candidate_message ? { candidate_message: msg.slice(0, 1500) } : {}),
-    };
-    const { error } = Object.keys(patch).length
-      ? await supabase.from("candidate_applications").update(patch).eq("id", app.id)
-      : { error: null };
-    if (error) setErr(error.message);
-    else {
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-      onSaved();
-    }
-    setBusy(null);
-  };
-
   const handleRestore = async () => {
     const ok = await confirm({
       title: "Khôi phục hồ sơ?",
@@ -516,7 +490,7 @@ export function DecisionTab({
       confirmLabel: "Khôi phục",
     });
     if (!ok) return;
-    setBusy("submitted");
+    setRestoring(true);
     setErr(null);
     const { error } = await supabase.rpc("set_application_status", {
       _app: app.id,
@@ -528,86 +502,36 @@ export function DecisionTab({
       qc.invalidateQueries({ queryKey: ["application-wishes", app.id] });
       onSaved();
     }
-    setBusy(null);
+    setRestoring(false);
   };
 
   return (
     <div className="space-y-5">
-      <WishDecision appId={app.id} appStatus={app.status} hasMember={hasMember} onSaved={onSaved} />
-
-      <section className="rounded-xl border border-border p-3">
-        <h3 className={label}>Lời nhắn & ghi chú</h3>
-        <div className="mt-2 space-y-2">
-          <FormField label="Lời nhắn gửi ứng viên (hiển thị khi tra cứu)">
-            {(field) => (
-              <AdminTextarea
-                {...field}
-                rows={3}
-                maxLength={1500}
-                className="border-gold/50"
-                placeholder="VD: Bạn vui lòng mở quyền xem Google Drive của CV và phản hồi về hr@themandarinleague.com"
-                value={msg}
-                onChange={(e) => setMsg(e.target.value)}
-              />
-            )}
-          </FormField>
-          {STATUS_MESSAGE_TEMPLATES[app.status] && (
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="link"
-                size="admin-sm"
-                className="h-auto px-0 text-[11px] underline"
-                onClick={() => setMsg(STATUS_MESSAGE_TEMPLATES[app.status] ?? "")}
-              >
-                Điền mẫu câu chuẩn
-              </Button>
-            </div>
-          )}
-
-          <FormField label="Ghi chú nội bộ chung">
-            {(field) => (
-              <AdminTextarea
-                {...field}
-                rows={2}
-                placeholder="Ghi chú nội bộ chung của hồ sơ"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-              />
-            )}
-          </FormField>
-
-          <div className="flex flex-wrap items-center gap-2">
+      <WishDecision
+        appId={app.id}
+        appStatus={app.status}
+        hasMember={hasMember}
+        message={app.candidate_message ?? ""}
+        actions={
+          !hasMember &&
+          app.status === "withdrawn" && (
             <Button
               type="button"
+              variant="outline"
               size="admin"
-              onClick={saveNotes}
-              loading={busy === "notes"}
-              disabled={!!busy}
+              onClick={handleRestore}
+              loading={restoring}
+              disabled={restoring}
             >
-              Lưu lời nhắn & ghi chú
+              Khôi phục hồ sơ
             </Button>
-            {!hasMember && app.status === "withdrawn" && (
-              <Button
-                type="button"
-                variant="outline"
-                size="admin"
-                onClick={handleRestore}
-                loading={busy === "submitted"}
-                disabled={!!busy}
-              >
-                Khôi phục hồ sơ
-              </Button>
-            )}
-            {saved && <span className="text-xs font-medium text-success">Đã lưu thay đổi</span>}
-          </div>
-        </div>
-        {err && (
-          <p className="mt-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {err}
-          </p>
-        )}
-      </section>
+          )
+        }
+        onSaved={onSaved}
+      />
+      {err && (
+        <p className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{err}</p>
+      )}
 
       {canConvert && (hasMember || app.status === "approved") ? (
         <AdmissionBlock

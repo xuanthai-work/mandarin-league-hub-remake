@@ -1,12 +1,16 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DecisionTab } from "./CandidateDossierDrawer";
 import { WishDecision } from "./WishDecision";
 import type { CandidateApp, CandidateWish } from "./shared";
 
-const wishesMock = vi.fn<() => CandidateWish[]>(() => []);
+const { wishesMock, rpcMock, updateMock } = vi.hoisted(() => ({
+  wishesMock: vi.fn<() => CandidateWish[]>(() => []),
+  rpcMock: vi.fn(async () => ({ error: null })),
+  updateMock: vi.fn(async (_patch: unknown) => ({ error: null })),
+}));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
@@ -20,6 +24,13 @@ vi.mock("@/integrations/supabase/client", () => ({
           }),
         };
       }
+      if (table === "candidate_applications") {
+        return {
+          update: (patch: unknown) => ({
+            eq: () => updateMock(patch),
+          }),
+        };
+      }
       return {
         select: () => ({
           eq: () => ({
@@ -28,7 +39,7 @@ vi.mock("@/integrations/supabase/client", () => ({
         }),
       };
     },
-    rpc: vi.fn(),
+    rpc: rpcMock,
   },
 }));
 
@@ -77,7 +88,12 @@ const baseApp: CandidateApp = {
 };
 
 describe("WishDecision", () => {
-  it("renders without tabs when there is 1 wish", async () => {
+  beforeEach(() => {
+    rpcMock.mockClear();
+    updateMock.mockClear();
+  });
+
+  it("renders without tabs when there is 1 wish and disables save when clean", async () => {
     wishesMock.mockReturnValue([
       {
         application_id: "app-1",
@@ -91,14 +107,22 @@ describe("WishDecision", () => {
     ]);
 
     renderWithQuery(
-      <WishDecision appId="app-1" appStatus="submitted" hasMember={false} onSaved={vi.fn()} />,
+      <WishDecision
+        appId="app-1"
+        appStatus="submitted"
+        hasMember={false}
+        message=""
+        onSaved={vi.fn()}
+      />,
     );
 
     expect(await screen.findByText(/NV1:/)).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ghi chú nội bộ chung/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lưu thay đổi" })).toBeDisabled();
   });
 
-  it("renders tabs when there are 2 wishes", async () => {
+  it("renders tabs when there are 2 wishes and saves all dirty wishes in rank order", async () => {
     wishesMock.mockReturnValue([
       {
         application_id: "app-1",
@@ -120,13 +144,135 @@ describe("WishDecision", () => {
       },
     ]);
 
+    const onSaved = vi.fn();
     renderWithQuery(
-      <WishDecision appId="app-1" appStatus="reviewing" hasMember={false} onSaved={vi.fn()} />,
+      <WishDecision
+        appId="app-1"
+        appStatus="reviewing"
+        hasMember={false}
+        message=""
+        onSaved={onSaved}
+      />,
     );
 
     const tabs = await screen.findAllByRole("tab");
     expect(tabs).toHaveLength(2);
     expect(screen.getByRole("tablist")).toBeInTheDocument();
+
+    const reasonInputs = screen.getAllByLabelText("Lý do (chỉ nội bộ)");
+    fireEvent.change(reasonInputs[0]!, { target: { value: "Đạt yêu cầu" } });
+    fireEvent.change(reasonInputs[1]!, { target: { value: "Chờ thêm" } });
+
+    expect(screen.getByText("Sẽ lưu: NV1, NV2")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+
+    await waitFor(() => expect(rpcMock).toHaveBeenCalledTimes(2));
+    expect(rpcMock).toHaveBeenNthCalledWith(1, "set_wish_status", {
+      _app: "app-1",
+      _rank: 1,
+      _status: "approved",
+      _note: "Đạt yêu cầu",
+    });
+    expect(rpcMock).toHaveBeenNthCalledWith(2, "set_wish_status", {
+      _app: "app-1",
+      _rank: 2,
+      _status: "reviewing",
+      _note: "Chờ thêm",
+    });
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves only candidate_message without calling set_wish_status when only message changes", async () => {
+    wishesMock.mockReturnValue([
+      {
+        application_id: "app-1",
+        rank: 1,
+        department: "academic",
+        position: "Thành viên",
+        status: "withdrawn",
+        decided_at: null,
+        decided_by: null,
+      },
+    ]);
+
+    renderWithQuery(
+      <WishDecision
+        appId="app-1"
+        appStatus="withdrawn"
+        hasMember={false}
+        message=""
+        actions={<button type="button">Khôi phục hồ sơ</button>}
+        onSaved={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText(/Hồ sơ đã rút/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Khôi phục hồ sơ" })).toBeInTheDocument();
+
+    const msgInput = screen.getByLabelText("Lời nhắn gửi ứng viên (hiển thị khi tra cứu)");
+    fireEvent.change(msgInput, { target: { value: "Hẹn gặp bạn đợt sau" } });
+    expect(screen.getByText("Sẽ lưu: lời nhắn")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith({ candidate_message: "Hẹn gặp bạn đợt sau" }),
+    );
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("ignores locked wish drafts when lockedReason becomes active and saves only message", async () => {
+    wishesMock.mockReturnValue([
+      {
+        application_id: "app-1",
+        rank: 1,
+        department: "academic",
+        position: "Thành viên",
+        status: "approved",
+        decided_at: null,
+        decided_by: null,
+      },
+    ]);
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { rerender } = render(
+      <QueryClientProvider client={qc}>
+        <WishDecision
+          appId="app-1"
+          appStatus="approved"
+          hasMember={false}
+          message=""
+          onSaved={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+
+    const reasonInput = await screen.findByLabelText("Lý do (chỉ nội bộ)");
+    fireEvent.change(reasonInput, { target: { value: "Nháp chưa lưu" } });
+    expect(screen.getByText("Sẽ lưu: NV1")).toBeInTheDocument();
+
+    rerender(
+      <QueryClientProvider client={qc}>
+        <WishDecision appId="app-1" appStatus="approved" hasMember message="" onSaved={vi.fn()} />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.queryByText(/Sẽ lưu:/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Lưu thay đổi" })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("Lời nhắn gửi ứng viên (hiển thị khi tra cứu)"), {
+      target: { value: "Chào mừng bạn" },
+    });
+    expect(screen.getByText("Sẽ lưu: lời nhắn")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith({ candidate_message: "Chào mừng bạn" }),
+    );
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 });
 
