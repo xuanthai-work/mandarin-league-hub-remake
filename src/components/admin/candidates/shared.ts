@@ -13,6 +13,9 @@ export type CandidateWish = Database["public"]["Tables"]["application_wishes"]["
 export type CandidateQuestion = { id: string; prompt: string; kind: string };
 export type CandidatePeriod = { id: string; name: string };
 
+export type WishSummary = { rank: number; status: string };
+export type CandidateListItem = CandidateProfile & { application_wishes?: WishSummary[] };
+
 export type CandidateFilters = {
   q: string;
   period: string;
@@ -43,6 +46,37 @@ export const choicesOf = (app: CandidateProfile): Choice[] => (app.choices ?? []
 
 export const answersOf = (app: CandidateProfile): Record<string, string | string[]> =>
   (app.answers ?? {}) as Record<string, string | string[]>;
+
+export function wishStatus(app: CandidateListItem, rank: number): string | undefined {
+  return app.application_wishes?.find((w) => w.rank === rank)?.status;
+}
+
+export function hasAnyStatus(app: CandidateListItem, statuses: string[]): boolean {
+  const wishes = app.application_wishes;
+  if (wishes && wishes.length > 0) return wishes.some((w) => statuses.includes(w.status));
+  return statuses.includes(app.status);
+}
+
+export function matchesStatusAndDept(
+  app: CandidateListItem,
+  status: string,
+  dept: string,
+): boolean {
+  if (!status && !dept) return true;
+  const choices = choicesOf(app);
+  const wishes = app.application_wishes;
+  const hasWishes = !!wishes && wishes.length > 0;
+
+  if (status && dept) {
+    return hasWishes
+      ? choices.some((c, i) => c.department === dept && wishStatus(app, i + 1) === status)
+      : choices.some((c) => c.department === dept) && app.status === status;
+  }
+  if (status) {
+    return hasWishes ? wishes.some((w) => w.status === status) : app.status === status;
+  }
+  return choices.some((c) => c.department === dept);
+}
 
 export function statusLabel(status: string | null | undefined) {
   if (!status) return "—";

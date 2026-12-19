@@ -5,19 +5,22 @@ import { AdminTable, AdminTableRow, type AdminColumn } from "@/components/admin/
 import { EmptyState } from "@/components/admin/kit/EmptyState";
 import { StatusPill } from "@/components/admin/kit/StatusPill";
 import { Button } from "@/components/ui/button";
-import { deptName, type Choice } from "@/lib/recruitment";
+import { deptName } from "@/lib/recruitment";
+import { cn } from "@/lib/utils";
 import {
   APP_STATUS_TONE,
+  STATUS_DOT,
   choicesOf,
   formatDateTime,
   initials,
   statusLabel,
-  type CandidateProfile,
+  wishStatus,
+  type CandidateListItem,
 } from "./shared";
 
 interface CandidateTableViewProps {
-  apps: CandidateProfile[];
-  onOpen: (app: CandidateProfile) => void;
+  apps: CandidateListItem[];
+  onOpen: (app: CandidateListItem) => void;
   onOpenCv: (path: string) => void;
 }
 
@@ -30,23 +33,39 @@ const COLUMNS: AdminColumn[] = [
   { key: "actions", label: "Thao tác", srOnly: true, className: "w-20 text-right" },
 ];
 
-function AspirationList({ choices }: { choices: Choice[] }) {
+function AspirationList({ app }: { app: CandidateListItem }) {
+  const choices = choicesOf(app);
   if (choices.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
   return (
     <div className="space-y-1">
-      {choices.map((c, i) => (
-        <div key={`${c.position_id}-${i}`} className="flex min-w-0 items-center gap-1.5">
-          <span className="shrink-0 rounded-md bg-secondary/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-            NV{i + 1}
-          </span>
-          <span
-            className="min-w-0 truncate text-xs text-foreground"
-            title={`${deptName(c.department)} · ${c.position}`}
-          >
-            {deptName(c.department)} · {c.position}
-          </span>
-        </div>
-      ))}
+      {choices.map((c, i) => {
+        const wStatus = wishStatus(app, i + 1);
+        return (
+          <div key={`${c.position_id}-${i}`} className="flex min-w-0 items-center gap-1.5">
+            <span className="shrink-0 rounded-md bg-secondary/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+              NV{i + 1}
+            </span>
+            <span
+              className="min-w-0 truncate text-xs text-foreground"
+              title={`${deptName(c.department)} · ${c.position}`}
+            >
+              {deptName(c.department)} · {c.position}
+            </span>
+            {wStatus && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    STATUS_DOT[wStatus] ?? "bg-muted-foreground/50",
+                  )}
+                />
+                {statusLabel(wStatus)}
+              </span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -80,7 +99,7 @@ export function CandidateTableView({ apps, onOpen, onOpenCv }: CandidateTableVie
             </div>
           </td>
           <td className="px-4 py-3">
-            <AspirationList choices={choicesOf(app)} />
+            <AspirationList app={app} />
           </td>
           <td className="px-4 py-3">
             <div className="flex flex-wrap items-center gap-1.5">

@@ -68,8 +68,8 @@ export function useAdminNavBadges({
     queryFn: async () => {
       const { count, error } = await supabase
         .from("candidate_applications")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "submitted");
+        .select("id, application_wishes!inner(rank)", { count: "exact", head: true })
+        .eq("application_wishes.status", "submitted");
       return error ? 0 : (count ?? 0);
     },
   });

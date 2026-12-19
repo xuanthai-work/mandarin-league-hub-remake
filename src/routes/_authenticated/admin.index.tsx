@@ -113,12 +113,12 @@ async function loadRecruitment(): Promise<RecruitmentBlock | null> {
   const [pendingCount, pendingRows, latestCount] = await Promise.all([
     supabase
       .from("candidate_applications")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "submitted"),
+      .select("id, application_wishes!inner(rank)", { count: "exact", head: true })
+      .eq("application_wishes.status", "submitted"),
     supabase
       .from("candidate_applications")
-      .select("id, full_name, status, created_at, period_id")
-      .eq("status", "submitted")
+      .select("id, full_name, status, created_at, period_id, application_wishes!inner(rank)")
+      .eq("application_wishes.status", "submitted")
       .order("created_at", { ascending: false })
       .limit(4),
     latest

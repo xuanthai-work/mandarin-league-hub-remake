@@ -15,10 +15,15 @@ import { Button } from "@/components/ui/button";
 import {
   EMPTY_FILTERS,
   choicesOf,
+  matchesStatusAndDept,
   openStorageFile,
+  statusLabel,
+  wishStatus,
   type CandidateApp,
   type CandidateFilters,
+  type CandidateListItem,
   type CandidateProfile,
+  type WishSummary,
 } from "@/components/admin/candidates/shared";
 import { supabase } from "@/integrations/supabase/client";
 import { can, NO_PERMISSIONS } from "@/lib/permission-catalog";
@@ -52,7 +57,7 @@ async function loadProfiles() {
 /** Editors keep the full rows (for the AI, decision and history tabs); everyone shares the profile list. */
 async function loadApps(
   canEdit: boolean,
-): Promise<{ apps: CandidateProfile[]; records: Map<string, CandidateApp> | null }> {
+): Promise<{ apps: CandidateListItem[]; records: Map<string, CandidateApp> | null }> {
   if (!canEdit) return { apps: await loadProfiles(), records: null };
   const records = await loadAllApplications();
   return { apps: records, records: new Map(records.map((r) => [r.id, r])) };
@@ -60,16 +65,16 @@ async function loadApps(
 
 /** Supabase trả tối đa 1000 dòng mỗi lần, nên tải lần lượt từng trang đến khi hết. */
 async function loadAllApplications() {
-  const rows: CandidateApp[] = [];
+  const rows: (CandidateApp & { application_wishes?: WishSummary[] })[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
       .from("candidate_applications")
-      .select("*")
+      .select("*, application_wishes(rank, status)")
       .order("created_at", { ascending: false })
       .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw new Error(error.message);
-    rows.push(...((data ?? []) as CandidateApp[]));
+    rows.push(...((data ?? []) as (CandidateApp & { application_wishes?: WishSummary[] })[]));
     if (!data || data.length < PAGE_SIZE) return rows;
   }
 }
@@ -115,8 +120,7 @@ function Candidates() {
         return (
           matchesTerm &&
           (!filters.period || app.period_id === filters.period) &&
-          (!filters.status || app.status === filters.status) &&
-          (!filters.dept || choices.some((c) => c.department === filters.dept)) &&
+          matchesStatusAndDept(app, filters.status, filters.dept) &&
           (!filters.position || choices.some((c) => c.position === filters.position))
         );
       }),
@@ -135,7 +139,9 @@ function Candidates() {
       "Tiếng Trung",
       "HSK",
       "NV1",
+      "Trạng thái NV1",
       "NV2",
+      "Trạng thái NV2",
       "Trạng thái",
       "Ngày gửi",
     ];
@@ -151,9 +157,13 @@ function Candidates() {
         a.facebook_url ?? "",
         a.chinese_level,
         a.hsk_level,
-        ...[0, 1].map((i) => {
+        ...[0, 1].flatMap((i) => {
           const choice = choices[i];
-          return choice ? `${deptName(choice.department)} — ${choice.position}` : "";
+          const wStatus = wishStatus(a, i + 1);
+          return [
+            choice ? `${deptName(choice.department)} — ${choice.position}` : "",
+            wStatus ? statusLabel(wStatus) : "",
+          ];
         }),
         APP_STATUS[a.status],
         new Date(a.created_at).toLocaleString("vi-VN"),

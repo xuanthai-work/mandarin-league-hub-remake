@@ -367,6 +367,7 @@ Tài liệu này lưu trữ lịch sử các task implementation đã hoàn thà
 | `TASK-GE-280-NAV-BADGE-RIGHTS-CLEANUP`                                 | Chấm đỏ sidebar chỉ hiện cho người có quyền xử lý, xóa CSS thừa                                        | 2026-12-18     | **PASS** | [task-ge-280-nav-badge-rights-cleanup.md](tasks/task-ge-280-nav-badge-rights-cleanup.md)                                                                 |
 | `TASK-GE-281-APPLICATION-WISHES-DB`                                    | Trạng thái riêng cho từng nguyện vọng ứng tuyển (database)                                             | 2026-12-19     | **PASS** | [task-ge-281-application-wishes-db.md](tasks/task-ge-281-application-wishes-db.md)                                                                       |
 | `TASK-GE-282-APPLICATION-WISH-TABS`                                    | Duyệt riêng từng nguyện vọng, kết nạp theo nguyện vọng đã nhận                                         | 2026-12-19     | **PASS** | [task-ge-282-application-wish-tabs.md](tasks/task-ge-282-application-wish-tabs.md)                                                                       |
+| `TASK-GE-283-APPLICATION-WISH-LIST`                                    | Danh sách, bộ lọc và số đếm ứng viên theo từng nguyện vọng                                             | 2026-12-19     | **PASS** | [task-ge-283-application-wish-list.md](tasks/task-ge-283-application-wish-list.md)                                                                       |
 
 ---
 
