@@ -47,11 +47,10 @@ function AspirationList({ app }: { app: CandidateListItem }) {
             </span>
             <div className="min-w-0 flex-1">
               <div
-                className="flex min-w-0 items-center gap-1 text-xs text-foreground"
+                className="text-xs leading-snug text-foreground"
                 title={`${deptName(c.department)} · ${c.position}`}
               >
-                <span className="min-w-0 truncate">{deptName(c.department)}</span>
-                <span className="shrink-0 whitespace-nowrap">· {c.position}</span>
+                {deptName(c.department)} <span className="whitespace-nowrap">· {c.position}</span>
               </div>
               {wStatus && (
                 <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">

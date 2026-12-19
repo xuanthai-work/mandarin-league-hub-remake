@@ -64,7 +64,7 @@ import {
 } from "./shared";
 
 const DOSSIER_TAB_CLASS =
-  "rounded-none py-2.5 text-[13px] data-[state=active]:font-semibold data-[state=active]:text-primary group-data-[pill=off]/tabs:data-[state=active]:bg-transparent group-data-[pill=off]/tabs:data-[state=active]:shadow-none";
+  "rounded-none py-2.5 text-[13px] data-[state=active]:font-semibold data-[state=active]:text-primary group-data-[pill=off]/tabs:data-[state=active]:bg-transparent group-data-[pill=off]/tabs:data-[state=active]:shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:bg-muted";
 
 interface CandidateDossierDrawerProps {
   /** Safe profile, always present. */
@@ -114,6 +114,43 @@ export function CandidateDossierDrawer({
     setTimeout(() => setCopied(false), 1600);
   };
 
+  const contactLinks = (
+    <div className="flex flex-wrap gap-1.5">
+      <Button asChild variant="outline" size="admin-sm" className={contactBtn}>
+        <a href={`mailto:${app.email}`}>
+          <Mail aria-hidden className="text-muted-foreground" />
+          <span className="truncate">{app.email}</span>
+        </a>
+      </Button>
+      <Button asChild variant="outline" size="admin-sm" className={contactBtn}>
+        <a href={`tel:${app.phone.replace(/\s+/g, "")}`}>
+          <Phone aria-hidden className="text-muted-foreground" />
+          <span className="truncate">{app.phone}</span>
+        </a>
+      </Button>
+      {app.facebook_url && /^https?:\/\//i.test(app.facebook_url) && (
+        <Button asChild variant="outline" size="admin-sm" className={contactBtn}>
+          <a href={app.facebook_url} target="_blank" rel="noopener noreferrer">
+            <ExternalLink aria-hidden className="text-muted-foreground" />
+            Facebook
+          </a>
+        </Button>
+      )}
+      {app.cv_path && (
+        <Button
+          type="button"
+          variant="outline"
+          size="admin-sm"
+          className={cn(contactBtn, "text-primary hover:bg-primary/5 hover:text-primary")}
+          onClick={() => openStorageFile(app.cv_path ?? "")}
+        >
+          <FileText aria-hidden />
+          Xem CV
+        </Button>
+      )}
+    </div>
+  );
+
   return (
     <AdminDrawer
       width="lg"
@@ -143,45 +180,11 @@ export function CandidateDossierDrawer({
         </span>
       }
       onClose={onClose}
-      bodyClassName="space-y-4"
+      bodyClassName={record === null ? "space-y-4" : ""}
     >
-      <div className="flex flex-wrap gap-1.5">
-        <Button asChild variant="outline" size="admin-sm" className={contactBtn}>
-          <a href={`mailto:${app.email}`}>
-            <Mail aria-hidden className="text-muted-foreground" />
-            <span className="truncate">{app.email}</span>
-          </a>
-        </Button>
-        <Button asChild variant="outline" size="admin-sm" className={contactBtn}>
-          <a href={`tel:${app.phone.replace(/\s+/g, "")}`}>
-            <Phone aria-hidden className="text-muted-foreground" />
-            <span className="truncate">{app.phone}</span>
-          </a>
-        </Button>
-        {app.facebook_url && /^https?:\/\//i.test(app.facebook_url) && (
-          <Button asChild variant="outline" size="admin-sm" className={contactBtn}>
-            <a href={app.facebook_url} target="_blank" rel="noopener noreferrer">
-              <ExternalLink aria-hidden className="text-muted-foreground" />
-              Facebook
-            </a>
-          </Button>
-        )}
-        {app.cv_path && (
-          <Button
-            type="button"
-            variant="outline"
-            size="admin-sm"
-            className={cn(contactBtn, "text-primary hover:bg-primary/5 hover:text-primary")}
-            onClick={() => openStorageFile(app.cv_path ?? "")}
-          >
-            <FileText aria-hidden />
-            Xem CV
-          </Button>
-        )}
-      </div>
-
       {record === null ? (
         <>
+          {contactLinks}
           <p className="rounded-lg bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
             Bạn đang xem hồ sơ ở chế độ chỉ đọc. Ban Nhân sự sẽ xử lý và kết nạp.
           </p>
@@ -189,7 +192,7 @@ export function CandidateDossierDrawer({
         </>
       ) : (
         <Tabs value={tab} onValueChange={setTab}>
-          <div className="sticky -top-5 z-10 -mx-4 mb-4 border-b border-border bg-card px-4 pt-2 sm:-mx-6 sm:px-6">
+          <div className="sticky -top-5 z-10 -mx-4 -mt-5 mb-4 border-b border-border bg-card px-4 sm:-mx-6 sm:px-6">
             <TabsList className="grid h-auto w-full grid-cols-2 gap-0 rounded-none bg-transparent p-0 sm:grid-cols-4 [&>[data-slot=sliding-pill]]:rounded-none [&>[data-slot=sliding-pill]]:border-b-2 [&>[data-slot=sliding-pill]]:border-primary [&>[data-slot=sliding-pill]]:bg-transparent [&>[data-slot=sliding-pill]]:shadow-none">
               <TabsTrigger value="profile" className={DOSSIER_TAB_CLASS}>
                 Hồ sơ & Trả lời
@@ -207,7 +210,10 @@ export function CandidateDossierDrawer({
           </div>
 
           <TabsContent value="profile" forceMount className="mt-0 data-[state=inactive]:hidden">
-            <ProfileTab app={app} questions={questions} />
+            <div className="space-y-4">
+              {contactLinks}
+              <ProfileTab app={app} questions={questions} />
+            </div>
           </TabsContent>
           <TabsContent value="ai" forceMount className="mt-0 data-[state=inactive]:hidden">
             <AiTab
