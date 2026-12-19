@@ -63,6 +63,9 @@ import {
   type CandidateQuestion,
 } from "./shared";
 
+const DOSSIER_TAB_CLASS =
+  "rounded-none py-2.5 text-[13px] data-[state=active]:font-semibold data-[state=active]:text-primary group-data-[pill=off]/tabs:data-[state=active]:bg-transparent group-data-[pill=off]/tabs:data-[state=active]:shadow-none";
+
 interface CandidateDossierDrawerProps {
   /** Safe profile, always present. */
   app: CandidateProfile;
@@ -186,18 +189,18 @@ export function CandidateDossierDrawer({
         </>
       ) : (
         <Tabs value={tab} onValueChange={setTab}>
-          <div className="sticky top-0 z-10 -mx-4 bg-card px-4 pb-3 sm:-mx-6 sm:px-6">
-            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 sm:grid-cols-4">
-              <TabsTrigger value="profile" className="text-xs">
+          <div className="sticky -top-5 z-10 -mx-4 mb-4 border-b border-border bg-card px-4 pt-2 sm:-mx-6 sm:px-6">
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-0 rounded-none bg-transparent p-0 sm:grid-cols-4 [&>[data-slot=sliding-pill]]:rounded-none [&>[data-slot=sliding-pill]]:border-b-2 [&>[data-slot=sliding-pill]]:border-primary [&>[data-slot=sliding-pill]]:bg-transparent [&>[data-slot=sliding-pill]]:shadow-none">
+              <TabsTrigger value="profile" className={DOSSIER_TAB_CLASS}>
                 Hồ sơ & Trả lời
               </TabsTrigger>
-              <TabsTrigger value="ai" className="text-xs">
+              <TabsTrigger value="ai" className={DOSSIER_TAB_CLASS}>
                 Trợ lý AI
               </TabsTrigger>
-              <TabsTrigger value="decision" className="text-xs">
+              <TabsTrigger value="decision" className={DOSSIER_TAB_CLASS}>
                 {canConvert ? "Xử lý & Kết nạp" : "Xử lý"}
               </TabsTrigger>
-              <TabsTrigger value="history" className="text-xs">
+              <TabsTrigger value="history" className={DOSSIER_TAB_CLASS}>
                 Lịch sử
               </TabsTrigger>
             </TabsList>

@@ -37,32 +37,35 @@ function AspirationList({ app }: { app: CandidateListItem }) {
   const choices = choicesOf(app);
   if (choices.length === 0) return <span className="text-xs text-muted-foreground">—</span>;
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       {choices.map((c, i) => {
         const wStatus = wishStatus(app, i + 1);
         return (
-          <div key={`${c.position_id}-${i}`} className="flex min-w-0 items-center gap-1.5">
-            <span className="shrink-0 rounded-md bg-secondary/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+          <div key={`${c.position_id}-${i}`} className="flex min-w-0 items-start gap-1.5">
+            <span className="shrink-0 self-start rounded-md bg-secondary/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
               NV{i + 1}
             </span>
-            <span
-              className="min-w-0 truncate text-xs text-foreground"
-              title={`${deptName(c.department)} · ${c.position}`}
-            >
-              {deptName(c.department)} · {c.position}
-            </span>
-            {wStatus && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                <span
-                  aria-hidden
-                  className={cn(
-                    "h-1.5 w-1.5 rounded-full",
-                    STATUS_DOT[wStatus] ?? "bg-muted-foreground/50",
-                  )}
-                />
-                {statusLabel(wStatus)}
-              </span>
-            )}
+            <div className="min-w-0 flex-1">
+              <div
+                className="flex min-w-0 items-center gap-1 text-xs text-foreground"
+                title={`${deptName(c.department)} · ${c.position}`}
+              >
+                <span className="min-w-0 truncate">{deptName(c.department)}</span>
+                <span className="shrink-0 whitespace-nowrap">· {c.position}</span>
+              </div>
+              {wStatus && (
+                <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "h-1.5 w-1.5 shrink-0 rounded-full",
+                      STATUS_DOT[wStatus] ?? "bg-muted-foreground/50",
+                    )}
+                  />
+                  <span>{statusLabel(wStatus)}</span>
+                </div>
+              )}
+            </div>
           </div>
         );
       })}
