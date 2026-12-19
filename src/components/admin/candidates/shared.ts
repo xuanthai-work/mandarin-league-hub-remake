@@ -9,6 +9,7 @@ export type CandidateApp = Database["public"]["Tables"]["candidate_applications"
 export type CandidateProfile =
   Database["public"]["Functions"]["candidate_profiles"]["Returns"][number];
 export type CandidateHistory = Database["public"]["Tables"]["application_status_history"]["Row"];
+export type CandidateWish = Database["public"]["Tables"]["application_wishes"]["Row"];
 export type CandidateQuestion = { id: string; prompt: string; kind: string };
 export type CandidatePeriod = { id: string; name: string };
 
@@ -45,6 +46,7 @@ export const answersOf = (app: CandidateProfile): Record<string, string | string
 
 export function statusLabel(status: string | null | undefined) {
   if (!status) return "—";
+  if (status === "closed") return "Đã đóng";
   return APP_STATUS[status] ?? status;
 }
 
@@ -57,6 +59,7 @@ export const APP_STATUS_TONE: Record<string, StatusTone> = {
   approved: "success",
   rejected: "danger",
   withdrawn: "neutral",
+  closed: "neutral",
 };
 
 export const STATUS_DOT: Record<string, string> = {
@@ -67,6 +70,7 @@ export const STATUS_DOT: Record<string, string> = {
   approved: "bg-success",
   rejected: "bg-destructive",
   withdrawn: "bg-muted-foreground/50",
+  closed: "bg-muted-foreground/50",
 };
 
 /** Two-letter monogram from the first and last word of a Vietnamese name. */

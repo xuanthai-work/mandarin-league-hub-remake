@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  admissionWish,
   calendarDaysBetween,
   daysUntilPeriodStart,
   findOverlappingPeriod,
@@ -287,6 +288,60 @@ describe("publicRecruitmentState", () => {
     });
     expect(publicRecruitmentState([{ ...announced, status: "cancelled" }], "2026-12-12")).toEqual({
       kind: "none",
+    });
+  });
+});
+
+describe("admissionWish", () => {
+  const wishes = [
+    { rank: 1, status: "approved", department: "academic", position: "Thành viên" },
+    { rank: 2, status: "rejected", department: "comms", position: "Phó Ban" },
+  ];
+
+  it("rejects when the requested rank does not exist", () => {
+    expect(admissionWish(wishes, 3)).toEqual({
+      ok: false,
+      error: "Không tìm thấy nguyện vọng.",
+    });
+  });
+
+  it("rejects when the wish is not approved", () => {
+    expect(admissionWish(wishes, 2)).toEqual({
+      ok: false,
+      error: "Nguyện vọng này chưa được chấp thuận.",
+    });
+  });
+
+  it("rejects when another wish is still pending", () => {
+    expect(
+      admissionWish(
+        [
+          { rank: 1, status: "approved", department: "academic", position: "Thành viên" },
+          { rank: 2, status: "reviewing", department: "comms", position: "Thành viên" },
+        ],
+        1,
+      ),
+    ).toEqual({
+      ok: false,
+      error: "Còn nguyện vọng đang xét, chưa thể kết nạp.",
+    });
+  });
+
+  it("returns department and validated defaultPosition when valid", () => {
+    expect(admissionWish(wishes, 1)).toEqual({
+      ok: true,
+      department: "academic",
+      position: "Thành viên",
+    });
+    expect(
+      admissionWish(
+        [{ rank: 1, status: "approved", department: "executive", position: "Thành viên" }],
+        1,
+      ),
+    ).toEqual({
+      ok: true,
+      department: "executive",
+      position: "Thư ký",
     });
   });
 });

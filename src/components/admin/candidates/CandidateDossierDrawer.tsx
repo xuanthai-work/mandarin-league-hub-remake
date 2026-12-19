@@ -23,6 +23,7 @@ import { AdminTextarea } from "@/components/admin/kit/AdminInput";
 import { EmptyState } from "@/components/admin/kit/EmptyState";
 import { FormField } from "@/components/admin/kit/FormField";
 import { StatusPill } from "@/components/admin/kit/StatusPill";
+import { useConfirm } from "@/components/admin/kit/useConfirm";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -38,18 +39,17 @@ import { can, NO_PERMISSIONS } from "@/lib/permission-catalog";
 import { analyzeApplication } from "@/lib/recruitment.functions";
 import { useAdminAccess } from "@/routes/_authenticated/admin";
 import {
-  APP_STATUS,
   RECRUIT_DEPTS,
   STATUS_MESSAGE_TEMPLATES,
+  admissionWish,
   defaultPosition,
   deptName,
-  nextCandidateMessage,
   positionsFor,
 } from "@/lib/recruitment";
 import { cn } from "@/lib/utils";
+import { WishDecision, useApplicationWishes } from "./WishDecision";
 import {
   APP_STATUS_TONE,
-  STATUS_DOT,
   answersOf,
   choicesOf,
   formatDate,
@@ -441,7 +441,7 @@ function AiSummary({ summary }: { summary: string }) {
 
 // ---------------------------------------------------------------- decision tab
 
-function DecisionTab({
+export function DecisionTab({
   app,
   canConvert,
   onSaved,
@@ -451,35 +451,39 @@ function DecisionTab({
   onSaved: () => void;
 }) {
   const qc = useQueryClient();
-  const [status, setStatus] = useState(app.status);
+  const { confirm, dialog } = useConfirm();
   const [msg, setMsg] = useState(app.candidate_message ?? "");
   const [note, setNote] = useState(app.admin_note ?? "");
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  const save = async () => {
-    setBusy("save");
+  const memberQuery = useQuery({
+    queryKey: ["app-member", app.id],
+    queryFn: async () =>
+      (
+        await supabase
+          .from("members")
+          .select("id, member_code, department, position")
+          .eq("application_id", app.id)
+          .maybeSingle()
+      ).data,
+  });
+  const hasMember = !!memberQuery.data;
+
+  const saveNotes = async () => {
+    setBusy("notes");
     setErr(null);
     setSaved(false);
-    const r1 = await supabase.rpc("set_application_status", {
-      _app: app.id,
-      _status: status,
-      _note: reason,
-    });
     const patch = {
       ...(note !== app.admin_note ? { admin_note: note } : {}),
       ...(msg !== app.candidate_message ? { candidate_message: msg.slice(0, 1500) } : {}),
     };
-    const r2 =
-      !r1.error && Object.keys(patch).length
-        ? await supabase.from("candidate_applications").update(patch).eq("id", app.id)
-        : { error: null };
-    const error = r1.error ?? r2.error;
+    const { error } = Object.keys(patch).length
+      ? await supabase.from("candidate_applications").update(patch).eq("id", app.id)
+      : { error: null };
     if (error) setErr(error.message);
     else {
-      setReason("");
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
       onSaved();
@@ -487,45 +491,49 @@ function DecisionTab({
     setBusy(null);
   };
 
+  const changeWholeStatus = async (nextStatus: "withdrawn" | "submitted") => {
+    setBusy(nextStatus);
+    setErr(null);
+    const { error } = await supabase.rpc("set_application_status", {
+      _app: app.id,
+      _status: nextStatus,
+      _note: "",
+    });
+    if (error) setErr(error.message);
+    else {
+      qc.invalidateQueries({ queryKey: ["application-wishes", app.id] });
+      onSaved();
+    }
+    setBusy(null);
+  };
+
+  const handleWithdraw = async () => {
+    const ok = await confirm({
+      title: "Rút hồ sơ ứng viên?",
+      description:
+        "Hồ sơ và các nguyện vọng sẽ chuyển sang trạng thái Rút đơn và tạm khóa xét duyệt.",
+      confirmLabel: "Rút đơn",
+      destructive: true,
+    });
+    if (ok) await changeWholeStatus("withdrawn");
+  };
+
+  const handleRestore = async () => {
+    const ok = await confirm({
+      title: "Khôi phục hồ sơ?",
+      description: "Mọi nguyện vọng sẽ được đặt lại về trạng thái “Đã gửi” để xét duyệt lại.",
+      confirmLabel: "Khôi phục",
+    });
+    if (ok) await changeWholeStatus("submitted");
+  };
+
   return (
     <div className="space-y-5">
-      <section className="rounded-xl border border-border p-3">
-        <h3 className={label}>Chuyển trạng thái</h3>
-        <p className="mt-1 text-[11px] text-muted-foreground">
-          Người xử lý được ghi tự động theo tài khoản đang đăng nhập. Có thể chuyển thẳng sang bất
-          kỳ bước nào.
-        </p>
-        <div className="mt-2 space-y-2">
-          <Select
-            value={status}
-            onValueChange={(v) => {
-              setStatus(v);
-              setMsg((m) => nextCandidateMessage(m, v));
-            }}
-          >
-            <SelectTrigger
-              aria-label="Trạng thái hồ sơ"
-              className="h-9 w-full rounded-lg border-input text-sm"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-              {Object.entries(APP_STATUS).map(([key, text]) => (
-                <SelectItem key={key} value={key} className="text-xs">
-                  <span className="flex w-full items-center gap-2">
-                    <span
-                      className={cn(
-                        "h-2 w-2 shrink-0 rounded-full",
-                        STATUS_DOT[key] ?? "bg-muted-foreground/50",
-                      )}
-                    />
-                    <span>{text}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      <WishDecision appId={app.id} appStatus={app.status} hasMember={hasMember} onSaved={onSaved} />
 
+      <section className="rounded-xl border border-border p-3">
+        <h3 className={label}>Lời nhắn & ghi chú</h3>
+        <div className="mt-2 space-y-2">
           <FormField label="Lời nhắn gửi ứng viên (hiển thị khi tra cứu)">
             {(field) => (
               <AdminTextarea
@@ -539,31 +547,19 @@ function DecisionTab({
               />
             )}
           </FormField>
-          {STATUS_MESSAGE_TEMPLATES[status] && (
+          {STATUS_MESSAGE_TEMPLATES[app.status] && (
             <div className="flex justify-end">
               <Button
                 type="button"
                 variant="link"
                 size="admin-sm"
                 className="h-auto px-0 text-[11px] underline"
-                onClick={() => setMsg(STATUS_MESSAGE_TEMPLATES[status] ?? "")}
+                onClick={() => setMsg(STATUS_MESSAGE_TEMPLATES[app.status] ?? "")}
               >
                 Điền mẫu câu chuẩn
               </Button>
             </div>
           )}
-
-          <FormField label="Lý do chuyển trạng thái (chỉ nội bộ)">
-            {(field) => (
-              <AdminTextarea
-                {...field}
-                rows={2}
-                placeholder="Lý do / ghi chú cho lần xử lý này (không bắt buộc)"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            )}
-          </FormField>
 
           <FormField label="Ghi chú nội bộ chung">
             {(field) => (
@@ -577,16 +573,40 @@ function DecisionTab({
             )}
           </FormField>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               size="admin"
-              onClick={save}
-              loading={busy === "save"}
+              onClick={saveNotes}
+              loading={busy === "notes"}
               disabled={!!busy}
             >
-              Lưu cập nhật
+              Lưu lời nhắn & ghi chú
             </Button>
+            {!hasMember && app.status !== "withdrawn" && (
+              <Button
+                type="button"
+                variant="destructive-outline"
+                size="admin"
+                onClick={handleWithdraw}
+                loading={busy === "withdrawn"}
+                disabled={!!busy}
+              >
+                Rút đơn
+              </Button>
+            )}
+            {!hasMember && app.status === "withdrawn" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="admin"
+                onClick={handleRestore}
+                loading={busy === "submitted"}
+                disabled={!!busy}
+              >
+                Khôi phục hồ sơ
+              </Button>
+            )}
             {saved && <span className="text-xs font-medium text-success">Đã lưu thay đổi</span>}
           </div>
         </div>
@@ -597,15 +617,22 @@ function DecisionTab({
         )}
       </section>
 
-      {canConvert && (
+      {canConvert && (hasMember || app.status === "approved") ? (
         <AdmissionBlock
           app={app}
           onApproved={() => {
-            setStatus("approved");
             qc.invalidateQueries({ queryKey: ["candidate-history", app.id] });
+            qc.invalidateQueries({ queryKey: ["application-wishes", app.id] });
             onSaved();
           }}
         />
+      ) : (
+        canConvert && (
+          <p className="rounded-xl border border-border px-3 py-2.5 text-xs text-muted-foreground">
+            Phần kết nạp hiện khi mọi nguyện vọng đã có kết quả và có ít nhất một nguyện vọng được
+            chấp thuận.
+          </p>
+        )
       )}
 
       {app.status === "approved" && (
@@ -613,6 +640,7 @@ function DecisionTab({
           Hồ sơ đã ở trạng thái “{statusLabel("approved")}”.
         </p>
       )}
+      {dialog}
     </div>
   );
 }
@@ -624,10 +652,14 @@ function AdmissionBlock({ app, onApproved }: { app: CandidateApp; onApproved: ()
   const access = useAdminAccess();
   const canEditMember = can(access.data?.perms ?? NO_PERMISSIONS, "members.edit");
   const approve = useServerFn(approveApplication);
-  const first = choicesOf(app)[0];
-  const initDept = first?.department ?? "executive";
-  const [dept, setDept] = useState(initDept);
-  const [pos, setPos] = useState(defaultPosition(initDept, first?.position));
+  const wishesQuery = useApplicationWishes(app.id);
+  const wishes = wishesQuery.data ?? [];
+  const approvedWishes = wishes.filter((w) => w.status === "approved");
+  const [selectedRank, setSelectedRank] = useState("");
+  const effectiveRank =
+    approvedWishes.length === 1 ? approvedWishes[0]!.rank : selectedRank ? Number(selectedRank) : 0;
+  const picked = effectiveRank ? admissionWish(wishes, effectiveRank) : null;
+
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [editing, setEditing] = useState(false);
@@ -648,11 +680,13 @@ function AdmissionBlock({ app, onApproved }: { app: CandidateApp; onApproved: ()
   const member = existing.data;
 
   const run = async () => {
+    if (!effectiveRank) return;
     setBusy(true);
     setErr("");
     try {
-      await approve({ data: { applicationId: app.id, department: dept, position: pos } });
+      await approve({ data: { applicationId: app.id, rank: effectiveRank } });
       qc.invalidateQueries({ queryKey: ["app-member", app.id] });
+      qc.invalidateQueries({ queryKey: ["application-wishes", app.id] });
       onApproved();
     } catch (e) {
       setErr((e as Error).message);
@@ -775,49 +809,50 @@ function AdmissionBlock({ app, onApproved }: { app: CandidateApp; onApproved: ()
         </div>
       ) : (
         <div className="mt-2 space-y-2">
-          <div className="grid grid-cols-2 gap-2">
-            <Select
-              value={dept}
-              onValueChange={(v) => {
-                setDept(v);
-                setPos(defaultPosition(v));
-              }}
-            >
+          {approvedWishes.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Chưa có nguyện vọng nào được chấp thuận.
+            </p>
+          ) : approvedWishes.length === 1 ? (
+            <div className="rounded-lg border border-border bg-background/80 px-3 py-2 text-xs">
+              Nguyện vọng được chấp thuận:{" "}
+              <b className="text-foreground">
+                NV{approvedWishes[0]!.rank} · {deptName(approvedWishes[0]!.department)} —{" "}
+                {approvedWishes[0]!.position}
+              </b>
+            </div>
+          ) : (
+            <Select value={selectedRank} onValueChange={setSelectedRank}>
               <SelectTrigger
-                aria-label="Ban kết nạp"
-                className="h-9 rounded-lg border-input text-xs"
+                aria-label="Kết nạp theo nguyện vọng"
+                className="h-9 w-full rounded-lg border-input text-xs"
               >
-                <SelectValue />
+                <SelectValue placeholder="Kết nạp theo nguyện vọng" />
               </SelectTrigger>
               <SelectContent className="rounded-xl">
-                {RECRUIT_DEPTS.map((d) => (
-                  <SelectItem key={d.id} value={d.id} className="text-xs">
-                    {d.name}
+                {approvedWishes.map((w) => (
+                  <SelectItem key={w.rank} value={String(w.rank)} className="text-xs">
+                    NV{w.rank} · {deptName(w.department)} — {w.position}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <Select value={pos} onValueChange={setPos}>
-              <SelectTrigger
-                aria-label="Chức vụ kết nạp"
-                className="h-9 rounded-lg border-input text-xs"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl">
-                {positionsFor(dept).map((p) => (
-                  <SelectItem key={p} value={p} className="text-xs">
-                    {p}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <p className="text-[11px] text-muted-foreground">
-            Kiểm tra lại: sẽ kết nạp vào <b className="text-foreground">{deptName(dept)}</b> với
-            chức vụ <b className="text-foreground">{pos}</b>.
-          </p>
-          <Button type="button" size="admin" loading={busy} onClick={run}>
+          )}
+          {picked && !picked.ok && <p className="text-xs text-destructive">{picked.error}</p>}
+          {picked?.ok && (
+            <p className="text-[11px] text-muted-foreground">
+              Kiểm tra lại: sẽ kết nạp vào{" "}
+              <b className="text-foreground">{deptName(picked.department)}</b> với chức vụ{" "}
+              <b className="text-foreground">{picked.position}</b>.
+            </p>
+          )}
+          <Button
+            type="button"
+            size="admin"
+            loading={busy}
+            disabled={busy || !picked?.ok}
+            onClick={run}
+          >
             {busy ? "Đang xử lý…" : "Chấp thuận & cấp mã TML-MBR"}
           </Button>
         </div>
@@ -825,11 +860,11 @@ function AdmissionBlock({ app, onApproved }: { app: CandidateApp; onApproved: ()
 
       {err && <p className="mt-2 text-xs text-destructive">{err}</p>}
 
-      {(member || app.status === "approved") && (
+      {(member || app.status === "approved") && (member || picked?.ok) && (
         <WelcomeQr
           name={app.full_name}
-          dept={member ? member.department : (first?.department ?? dept)}
-          role={member ? member.position : (first?.position ?? pos)}
+          dept={member ? member.department : picked?.ok ? picked.department : ""}
+          role={member ? member.position : picked?.ok ? picked.position : ""}
           code={member?.member_code ?? ""}
         />
       )}
@@ -967,6 +1002,11 @@ function HistoryTab({ items, loading }: { items: CandidateHistory[]; loading: bo
         <li key={h.id} className="relative">
           <span className="absolute -left-[23px] top-1 h-3 w-3 rounded-full border-2 border-background bg-primary" />
           <div className="flex flex-wrap items-center gap-1.5">
+            {h.wish_rank != null && (
+              <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground">
+                NV{h.wish_rank} · {deptName(h.wish_department)}
+              </span>
+            )}
             <StatusPill tone={APP_STATUS_TONE[h.new_status] ?? "neutral"}>
               {statusLabel(h.new_status)}
             </StatusPill>

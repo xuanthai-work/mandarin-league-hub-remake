@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { PermissionCode } from "@/lib/permission-catalog";
+import { admissionWish } from "@/lib/recruitment";
 
 const status = z.enum(["inactive", "active", "suspended", "disabled"]);
 
@@ -481,52 +482,75 @@ export const approveApplication = createServerFn({ method: "POST" })
     z
       .object({
         applicationId: z.string().uuid(),
-        department: z.string().min(2).max(40),
-        position: z.string().min(2).max(40),
+        rank: z.number().int().min(1).max(10),
       })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
     const db = await serviceDb();
-    await must(
-      hasPerm(context, "candidates.convert", data.department),
-      "Bạn không có quyền kết nạp thành viên vào Ban này.",
-    );
-    // candidates.convert alone admits at the entry position; anything higher still follows rank.
-    if (data.position !== "Thành viên")
-      await must(
-        canAssign(context, data.position),
-        "Chỉ được gán chức vụ thấp hơn chức vụ của bạn.",
-      );
     const { data: app } = await db
       .from("candidate_applications")
       .select("id, full_name, email, phone")
       .eq("id", data.applicationId)
       .single();
     if (!app) throw new Error("Không tìm thấy hồ sơ.");
+
     const { data: existing } = await db
       .from("members")
-      .select("id, member_code")
+      .select("id, member_code, department")
       .eq("application_id", app.id)
       .maybeSingle();
-    if (existing) return existing as { id: string; member_code: string };
+    if (existing) {
+      await must(
+        hasPerm(context, "candidates.convert", existing.department),
+        "Bạn không có quyền kết nạp thành viên vào Ban này.",
+      );
+      return { id: existing.id, member_code: existing.member_code };
+    }
+
+    const { data: wishes, error: wishErr } = await db
+      .from("application_wishes")
+      .select("rank, status, department, position")
+      .eq("application_id", app.id);
+    if (wishErr) throw new Error(wishErr.message);
+
+    const picked = admissionWish(wishes ?? [], data.rank);
+    if (!picked.ok) throw new Error(picked.error);
+
+    await must(
+      hasPerm(context, "candidates.convert", picked.department),
+      "Bạn không có quyền kết nạp thành viên vào Ban này.",
+    );
+    // candidates.convert alone admits at the entry position; anything higher still follows rank.
+    if (picked.position !== "Thành viên")
+      await must(
+        canAssign(context, picked.position),
+        "Chỉ được gán chức vụ thấp hơn chức vụ của bạn.",
+      );
+
     const { data: m, error } = await db
       .from("members")
       .insert({
         full_name: app.full_name,
         email: app.email,
         phone: app.phone,
-        department: data.department,
-        position: data.position,
+        department: picked.department,
+        position: picked.position,
         application_id: app.id,
       })
       .select("id, member_code")
       .single();
     if (error) throw new Error(error.message);
-    await context.supabase.rpc("set_application_status", {
+    const code = (m as { member_code: string }).member_code;
+    const { error: statusErr } = await context.supabase.rpc("set_application_status", {
       _app: app.id,
       _status: "approved",
-      _note: `Kết nạp thành viên ${(m as { member_code: string }).member_code}`,
+      _note: `Kết nạp thành viên ${code}`,
     });
+    if (statusErr) {
+      throw new Error(
+        `Đã tạo thành viên ${code} nhưng chưa cập nhật được hồ sơ: ${statusErr.message}`,
+      );
+    }
     return m as { id: string; member_code: string };
   });

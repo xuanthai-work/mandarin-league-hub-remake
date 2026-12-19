@@ -15,6 +15,28 @@ export const defaultPosition = (dept: string, wanted?: string | null) => {
   return wanted && l.includes(wanted) ? wanted : l[0]!;
 };
 
+const PENDING_WISH_STATUSES = new Set(["submitted", "reviewing", "needs_info", "interview"]);
+
+/** Validates that a wish can be used to admit an applicant when no wish is still pending. */
+export function admissionWish(
+  wishes: { rank: number; status: string; department: string; position: string }[],
+  rank: number,
+): { ok: true; department: string; position: string } | { ok: false; error: string } {
+  const wish = wishes.find((w) => w.rank === rank);
+  if (!wish) return { ok: false, error: "Không tìm thấy nguyện vọng." };
+  if (wish.status !== "approved") {
+    return { ok: false, error: "Nguyện vọng này chưa được chấp thuận." };
+  }
+  if (wishes.some((w) => PENDING_WISH_STATUSES.has(w.status))) {
+    return { ok: false, error: "Còn nguyện vọng đang xét, chưa thể kết nạp." };
+  }
+  return {
+    ok: true,
+    department: wish.department,
+    position: defaultPosition(wish.department, wish.position),
+  };
+}
+
 export const PERIOD_STATUS: Record<string, string> = {
   draft: "Nháp",
   scheduled: "Sắp mở",
