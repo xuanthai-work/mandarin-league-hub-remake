@@ -98,7 +98,7 @@ export function CandidateTableView({ apps, onOpen, onOpenCv }: CandidateTableVie
   }
 
   return (
-    <AdminTable columns={COLUMNS} minWidth="min-w-[1000px]" bodyRef={tableBodyRef}>
+    <AdminTable columns={COLUMNS} minWidth="min-w-[900px]" bodyRef={tableBodyRef}>
       {apps.map((app) => (
         <AdminTableRow key={app.id} onOpen={() => onOpen(app)}>
           <td className="px-4 py-3">
