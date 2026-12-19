@@ -216,6 +216,8 @@ export type Database = {
           reviewer_member_id: string | null;
           reviewer_name: string;
           reviewer_position: string;
+          wish_department: string;
+          wish_rank: number | null;
         };
         Insert: {
           application_id: string;
@@ -230,6 +232,8 @@ export type Database = {
           reviewer_member_id?: string | null;
           reviewer_name?: string;
           reviewer_position?: string;
+          wish_department?: string;
+          wish_rank?: number | null;
         };
         Update: {
           application_id?: string;
@@ -244,10 +248,50 @@ export type Database = {
           reviewer_member_id?: string | null;
           reviewer_name?: string;
           reviewer_position?: string;
+          wish_department?: string;
+          wish_rank?: number | null;
         };
         Relationships: [
           {
             foreignKeyName: "application_status_history_application_id_fkey";
+            columns: ["application_id"];
+            isOneToOne: false;
+            referencedRelation: "candidate_applications";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      application_wishes: {
+        Row: {
+          application_id: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          department: string;
+          position: string;
+          rank: number;
+          status: string;
+        };
+        Insert: {
+          application_id: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          department: string;
+          position: string;
+          rank: number;
+          status?: string;
+        };
+        Update: {
+          application_id?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          department?: string;
+          position?: string;
+          rank?: number;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "application_wishes_application_id_fkey";
             columns: ["application_id"];
             isOneToOne: false;
             referencedRelation: "candidate_applications";
@@ -2593,6 +2637,10 @@ export type Database = {
         Returns: undefined;
       };
       set_my_visibility: { Args: { _public: boolean }; Returns: undefined };
+      set_wish_status: {
+        Args: { _app: string; _note: string; _rank: number; _status: string };
+        Returns: undefined;
+      };
       suggest_certificate_code: { Args: never; Returns: string };
       suggest_hsk_code: { Args: never; Returns: string };
       suggest_hsk_code_v2: { Args: { _prefix?: string }; Returns: string };
